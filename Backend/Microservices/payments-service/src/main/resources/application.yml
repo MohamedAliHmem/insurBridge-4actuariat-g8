@@ -6,7 +6,7 @@ spring:
     name: payments-service
 
   datasource:
-    url: jdbc:mysql://localhost:3307/payments_db?createDatabaseIfNotExist=true
+    url: jdbc:mysql://localhost:3306/payments_db?createDatabaseIfNotExist=true
     username: root
     password:
 

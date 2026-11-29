@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -18,6 +20,9 @@ import java.util.List;
 @RequestMapping("/api/payments")
 @Tag(name = "Payments", description = "Gestion des paiements")
 public class PaymentController {
+
+    @Value("${server.port}")
+    private String serverPort;
 
     private final PaymentService paymentService;
 
@@ -45,11 +50,16 @@ public class PaymentController {
     @Operation(summary = "Lister tous les paiements")
     @ApiResponse(responseCode = "200", description = "Liste des paiements")
     @GetMapping
-    public List<PaymentResponseDTO> getAllPayments() {
-        return paymentService.getAllPayments()
+    public ResponseEntity<List<PaymentResponseDTO>> getAllPayments() {
+
+        List<PaymentResponseDTO> payments = paymentService.getAllPayments()
                 .stream()
                 .map(this::convertToDTO)
                 .toList();
+
+        return ResponseEntity.ok()
+                .header("X-Service-Instance", serverPort)
+                .body(payments);
     }
 
     @Operation(summary = "Récupérer un paiement par ID")

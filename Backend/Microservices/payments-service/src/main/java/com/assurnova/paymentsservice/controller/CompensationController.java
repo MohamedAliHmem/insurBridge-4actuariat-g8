@@ -10,11 +10,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/api/compensations")
 @Tag(name = "Compensations", description = "Gestion des indemnisations")
 public class CompensationController {
+
+    @Value("${server.port}")
+    private String serverPort;
 
     private final CompensationService compensationService;
 
@@ -25,11 +30,17 @@ public class CompensationController {
     @Operation(summary = "Lister toutes les indemnisations")
     @ApiResponse(responseCode = "200", description = "Liste des indemnisations")
     @GetMapping
-    public List<CompensationResponseDTO> getAllCompensations() {
-        return compensationService.getAllCompensations()
-                .stream()
-                .map(this::convertToDTO)
-                .toList();
+    public ResponseEntity<List<CompensationResponseDTO>> getAllCompensations() {
+
+        List<CompensationResponseDTO> compensations =
+                compensationService.getAllCompensations()
+                        .stream()
+                        .map(this::convertToDTO)
+                        .toList();
+
+        return ResponseEntity.ok()
+                .header("X-Service-Instance", serverPort)
+                .body(compensations);
     }
 
     @Operation(summary = "Récupérer une indemnisation par ID")

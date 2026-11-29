@@ -11,7 +11,7 @@ import static org.springframework.cloud.gateway.server.mvc.handler.GatewayRouter
 import static org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions.http;
 import static org.springframework.cloud.gateway.server.mvc.filter.LoadBalancerFilterFunctions.lb;
 import static org.springframework.cloud.gateway.server.mvc.filter.CircuitBreakerFilterFunctions.circuitBreaker;
-import static org.springframework.web.servlet.function.RequestPredicates.path;
+import static org.springframework.web.servlet.function.RequestPredicates.path;import static org.springframework.cloud.gateway.server.mvc.filter.BeforeFilterFunctions.setPath;
 
 @Configuration
 public class PolicyRouteConfiguration {
@@ -24,6 +24,15 @@ public class PolicyRouteConfiguration {
                         "policyCircuitBreaker",
                         URI.create("forward:/fallback/policies")
                 ))
+                .filter(lb("ms2-policy"))
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> policyOpenApiRoute() {
+        return route("policy-openapi-route")
+                .route(path("/policy/v3/api-docs"), http())
+                .before(setPath("/v3/api-docs"))
                 .filter(lb("ms2-policy"))
                 .build();
     }
