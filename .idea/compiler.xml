@@ -7,7 +7,6 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="claims-center" />
         <module name="risk-analytics-center" />
         <module name="eureka" />
         <module name="gateway" />
@@ -20,6 +19,7 @@
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
         <module name="ms2-policy" />
+        <module name="claims-center" />
         <module name="customer-center" />
         <module name="payments-service" />
       </profile>
