@@ -32,6 +32,11 @@ public class FallbackController {
         return unavailable("Claims");
     }
 
+    @RequestMapping("/customers")
+    public ResponseEntity<Map<String, Object>> customersFallback() {
+        return unavailable("Customers");
+    }
+
     private ResponseEntity<Map<String, Object>> unavailable(String service) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
                 "message", "Service " + service + " temporairement indisponible",
