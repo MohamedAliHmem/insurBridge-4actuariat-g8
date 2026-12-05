@@ -1,0 +1,11 @@
+
+fastapi
+uvicorn[standard]
+pymongo
+aio-pika
+pydantic
+pydantic-settings
+python-dotenv
+py-eureka-client
+pytest
+httpx

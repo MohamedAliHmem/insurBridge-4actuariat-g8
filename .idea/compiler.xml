@@ -8,8 +8,8 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="risk-analytics-center" />
-        <module name="eureka" />
         <module name="gateway" />
+        <module name="eureka" />
       </profile>
       <profile name="Annotation profile for payments-service" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
