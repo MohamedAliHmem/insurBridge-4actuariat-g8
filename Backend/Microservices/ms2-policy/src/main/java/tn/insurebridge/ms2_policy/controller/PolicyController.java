@@ -1,15 +1,14 @@
+
 package tn.insurebridge.ms2_policy.controller;
 
-
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
-import tn.insurebridge.ms2_policy.dto.*;
-import tn.insurebridge.ms2_policy.entity.Policy;
-import tn.insurebridge.ms2_policy.service.PolicyService;
-
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import tn.insurebridge.ms2_policy.dto.*;
+import tn.insurebridge.ms2_policy.service.PolicyService;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -27,50 +26,79 @@ public class PolicyController {
         this.service = service;
     }
 
+    // CREATE POLICY
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Policy createPolicy(@RequestBody PolicyRequest request) {
-        return service.createPolicy(request);
+    public PolicyResponse createPolicy(
+            @RequestBody PolicyRequest request) {
+
+        return PolicyResponse.fromEntity(
+                service.createPolicy(request)
+        );
     }
 
+    // GET ALL POLICIES
     @GetMapping
-    public ResponseEntity<List<Policy>> getAllPolicies() {
+    public ResponseEntity<List<PolicyResponse>> getAllPolicies() {
+
+        List<PolicyResponse> policies = service.getAllPolicies()
+                .stream()
+                .map(PolicyResponse::fromEntity)
+                .toList();
+
         return ResponseEntity.ok()
                 .header("X-Service-Instance", serverPort)
-                .body(service.getAllPolicies());
+                .body(policies);
     }
 
+    // GET POLICY BY ID
     @GetMapping("/{id}")
-    public Policy getPolicyById(@PathVariable Long id) {
-        return service.getPolicyById(id);
+    public PolicyResponse getPolicyById(@PathVariable Long id) {
+
+        return service.getPolicyResponseById(id);
     }
 
+    // GET POLICIES BY CUSTOMER
     @GetMapping("/customer/{customerId}")
-    public List<Policy> getPoliciesByCustomer(
+    public List<PolicyResponse> getPoliciesByCustomer(
             @PathVariable Long customerId) {
-        return service.getPoliciesByCustomer(customerId);
+
+        return service.getPoliciesByCustomer(customerId)
+                .stream()
+                .map(PolicyResponse::fromEntity)
+                .toList();
     }
 
+    // UPDATE POLICY
     @PutMapping("/{id}")
-    public Policy updatePolicy(
+    public PolicyResponse updatePolicy(
             @PathVariable Long id,
             @RequestBody PolicyRequest request) {
-        return service.updatePolicy(id, request);
+
+        return PolicyResponse.fromEntity(
+                service.updatePolicy(id, request)
+        );
     }
 
+    // UPDATE POLICY STATUS
     @PatchMapping("/{id}/status")
-    public Policy updateStatus(
+    public PolicyResponse updateStatus(
             @PathVariable Long id,
             @RequestBody PolicyStatusRequest request) {
-        return service.updateStatus(id, request.status());
+
+        return PolicyResponse.fromEntity(
+                service.updateStatus(id, request.status())
+        );
     }
 
+    // CHECK POLICY VALIDITY
     @GetMapping("/{id}/validity")
     public boolean checkValidity(
             @PathVariable Long id,
-            @RequestParam
+            @RequestParam("date")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate date) {
+
         return service.checkValidity(id, date);
     }
 }

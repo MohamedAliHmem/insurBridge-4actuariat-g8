@@ -9,33 +9,47 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.util.List;import tn.insurebridge.ms2_policy.client.CustomerClient;
+import tn.insurebridge.ms2_policy.dto.CustomerResponse;
+import feign.FeignException;import tn.insurebridge.ms2_policy.dto.PolicyResponse;
 
 @Service
 @Transactional
 public class PolicyService {
 
     private final PolicyRepository repository;
+    private final CustomerClient customerClient;
 
-    public PolicyService(PolicyRepository repository) {
+    public PolicyService(
+            PolicyRepository repository,
+            CustomerClient customerClient) {
+
         this.repository = repository;
+        this.customerClient = customerClient;
     }
 
     public Policy createPolicy(PolicyRequest request) {
 
+        // 1. Verify customer through MS1
+        validateCustomer(request.customerId());
+
+        // 2. Validate policy dates
         validateDates(request.startDate(), request.endDate());
 
+        // 3. Check duplicate policy number
         if (repository.existsByPolicyNumber(request.policyNumber())) {
             throw new PolicyConflictException(
                     "Policy number already exists."
             );
         }
 
+        // 4. Create policy
         Policy policy = new Policy();
         copyRequestToPolicy(request, policy);
 
         policy.setStatus(PolicyStatus.DRAFT);
 
+        // 5. Save policy
         return repository.save(policy);
     }
 
@@ -52,6 +66,14 @@ public class PolicyService {
                                 "Policy not found with ID: " + id
                         )
                 );
+    }
+
+    @Transactional(readOnly = true)
+    public PolicyResponse getPolicyResponseById(Long id) {
+
+        Policy policy = getPolicyById(id);
+
+        return PolicyResponse.fromEntity(policy);
     }
 
     @Transactional(readOnly = true)
@@ -126,6 +148,38 @@ public class PolicyService {
         if (start == null || end == null || end.isBefore(start)) {
             throw new IllegalArgumentException(
                     "The end date must be equal to or after the start date."
+            );
+        }
+    }
+
+    private void validateCustomer(Long customerId) {
+
+        CustomerResponse customer;
+
+        try {
+            customer = customerClient.getCustomerById(customerId);
+
+        } catch (FeignException.NotFound ex) {
+            throw new IllegalArgumentException(
+                    "Customer does not exist with ID: " + customerId
+            );
+
+        } catch (FeignException ex) {
+            throw new CustomerServiceUnavailableException(
+                    "Customer service is temporarily unavailable."
+            );
+        }
+
+        if (customer == null || customer.id() == null
+                || !customer.id().equals(customerId)) {
+            throw new IllegalArgumentException(
+                    "Invalid customer information returned by Customer service."
+            );
+        }
+
+        if (!"ACTIVE".equalsIgnoreCase(customer.status())) {
+            throw new IllegalArgumentException(
+                    "Cannot create a policy for an inactive customer."
             );
         }
     }

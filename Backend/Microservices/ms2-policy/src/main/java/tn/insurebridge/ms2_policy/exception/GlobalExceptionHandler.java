@@ -5,7 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.Map;
+import java.util.Map;import tn.insurebridge.ms2_policy.exception.CustomerServiceUnavailableException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -39,5 +39,12 @@ public class GlobalExceptionHandler {
                         "message", message
                 )
         );
+    }
+
+    @ExceptionHandler(CustomerServiceUnavailableException.class)
+    public ResponseEntity<?> handleCustomerServiceUnavailable(
+            CustomerServiceUnavailableException ex) {
+
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 }
