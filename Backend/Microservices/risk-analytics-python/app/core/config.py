@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     MONGODB_DATABASE: str = "risk_db"
     MONGODB_COLLECTION: str = "risk_assessments"
 
+    RABBITMQ_URL: str = "amqp://guest:guest@localhost:5672/"
+    RABBITMQ_INCOMING_QUEUE: str = "claim.submitted"
+    RABBITMQ_OUTGOING_QUEUE: str = "risk.assessment.completed"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -17,6 +21,5 @@ class Settings(BaseSettings):
     )
 
     EUREKA_SERVER: str = "http://localhost:8761/eureka"
-
 
 settings = Settings()
