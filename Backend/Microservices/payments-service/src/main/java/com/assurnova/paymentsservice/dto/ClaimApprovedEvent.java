@@ -1,10 +1,12 @@
-
 package com.assurnova.paymentsservice.dto;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-public class ClaimApprovedEvent {
+public class ClaimApprovedEvent implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private String eventId;
     private Long claimId;
