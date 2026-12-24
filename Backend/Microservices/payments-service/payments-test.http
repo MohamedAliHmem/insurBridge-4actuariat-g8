@@ -1,0 +1,75 @@
+
+### 1. CREATE PAYMENT - PENDING
+POST http://localhost:8084/api/payments
+Content-Type: application/json
+
+{
+  "policyId": 1,
+  "customerId": 1,
+  "amount": 500.00,
+  "dueDate": "2026-12-01",
+  "paymentMethod": "CARD"
+}
+
+> {%
+    client.global.set("paymentOverdueId", response.body.id);
+%}
+
+### 2. PENDING -> OVERDUE
+PATCH http://localhost:8084/api/payments/{{paymentOverdueId}}/status?status=OVERDUE
+
+### 3. OVERDUE -> PAID
+PATCH http://localhost:8084/api/payments/{{paymentOverdueId}}/status?status=PAID
+
+### 4. CREATE PAYMENT - FAILED
+POST http://localhost:8084/api/payments
+Content-Type: application/json
+
+{
+  "policyId": 1,
+  "customerId": 1,
+  "amount": 300.00,
+  "dueDate": "2026-12-01",
+  "paymentMethod": "BANK_TRANSFER"
+}
+
+> {%
+    client.global.set("paymentFailedId", response.body.id);
+%}
+
+### 5. PENDING -> FAILED
+PATCH http://localhost:8084/api/payments/{{paymentFailedId}}/status?status=FAILED
+
+### 6. CREATE PAYMENT - CANCELLED
+POST http://localhost:8084/api/payments
+Content-Type: application/json
+
+{
+  "policyId": 1,
+  "customerId": 1,
+  "amount": 200.00,
+  "dueDate": "2026-12-01",
+  "paymentMethod": "CARD"
+}
+
+> {%
+    client.global.set("paymentCancelledId", response.body.id);
+%}
+
+### 7. PENDING -> CANCELLED
+PATCH http://localhost:8084/api/payments/{{paymentCancelledId}}/status?status=CANCELLED
+
+### 8. INVALID STATUS
+PATCH http://localhost:8084/api/payments/{{paymentCancelledId}}/status?status=UNKNOWN
+
+### 9. PAID -> CANCELLED (CONFLICT)
+PATCH http://localhost:8084/api/payments/14/status?status=CANCELLED
+
+### 10. GET ALL PAYMENTS
+GET http://localhost:8084/api/payments
+
+### 11. GET PAYMENT BY ID
+GET http://localhost:8084/api/payments/{{paymentOverdueId}}
+
+### 12. GET PAYMENTS BY CUSTOMER
+GET http://localhost:8084/api/payments/customer/1

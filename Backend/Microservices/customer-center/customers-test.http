@@ -1,0 +1,94 @@
+### Tous les appels passent par la Gateway (8089)
+
+### 1. Créer un client -> 201
+POST http://localhost:8089/api/customers
+Content-Type: application/json
+
+{
+  "nationalId": "09876543",
+  "firstName": "Maram",
+  "lastName": "Ben Mahmoud",
+  "email": "maram@example.com",
+  "phone": "+21620000000",
+  "birthDate": "2002-05-14",
+  "profession": "STUDENT",
+  "address": {
+    "street": "12 rue de la Liberté",
+    "city": "Tunis",
+    "postalCode": "1002"
+  }
+}
+
+### 2. Même nationalId -> 409 Conflict
+POST http://localhost:8089/api/customers
+Content-Type: application/json
+
+{
+  "nationalId": "09876543",
+  "firstName": "Test",
+  "lastName": "Doublon",
+  "email": "autre@example.com",
+  "birthDate": "1990-01-01",
+  "profession": "EMPLOYEE",
+  "address": { "city": "Sfax" }
+}
+
+### 3. Champs invalides -> 400 avec la liste des erreurs
+POST http://localhost:8089/api/customers
+Content-Type: application/json
+
+{
+  "nationalId": "",
+  "firstName": "Test",
+  "lastName": "Invalide",
+  "email": "pas-un-email",
+  "birthDate": "2099-01-01",
+  "profession": "EMPLOYEE",
+  "address": { "city": "Sousse" }
+}
+
+### 4. Lister tous les clients
+GET http://localhost:8089/api/customers
+
+### 5. Rechercher (paramètres facultatifs)
+GET http://localhost:8089/api/customers?keyword=maram&status=ACTIVE&city=Tunis
+
+### 6. Consulter un client
+GET http://localhost:8089/api/customers/1
+
+### 7. Client inexistant -> 404
+GET http://localhost:8089/api/customers/999
+
+### 8. Mettre à jour
+PUT http://localhost:8089/api/customers/1
+Content-Type: application/json
+
+{
+  "nationalId": "09876543",
+  "firstName": "Maram",
+  "lastName": "Ben Mahmoud",
+  "email": "maram@example.com",
+  "phone": "+21698000000",
+  "birthDate": "2002-05-14",
+  "profession": "EMPLOYEE",
+  "address": {
+    "street": "5 avenue Habib Bourguiba",
+    "city": "Tunis",
+    "postalCode": "1000"
+  }
+}
+
+### 9. Désactiver
+PATCH http://localhost:8089/api/customers/1/status
+Content-Type: application/json
+
+{ "status": "INACTIVE" }
+
+### 10. Réactiver
+PATCH http://localhost:8089/api/customers/1/status
+Content-Type: application/json
+
+{ "status": "ACTIVE" }
+
+### 11. Load balancing : répéter plusieurs fois (8081 / 8091)
+GET http://localhost:8089/api/customers/whoami

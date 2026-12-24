@@ -1,0 +1,33 @@
+
+### 1. GET ALL COMPENSATIONS
+GET http://localhost:8084/api/compensations
+
+###
+
+### 2. GET COMPENSATION BY ID
+GET http://localhost:8084/api/compensations/1
+
+###
+
+### 3. PENDING -> PROCESSING
+PATCH http://localhost:8084/api/compensations/1/status?status=PROCESSING
+
+###
+
+### 4. PROCESSING -> PAID
+PATCH http://localhost:8084/api/compensations/1/status?status=PAID
+
+###
+
+### 5. INVALID TRANSITION
+PATCH http://localhost:8084/api/compensations/1/status?status=FAILED
+
+###
+
+### 6. INVALID STATUS
+PATCH http://localhost:8084/api/compensations/1/status?status=UNKNOWN
+
+###
+
+### 7. COMPENSATION NOT FOUND
+GET http://localhost:8084/api/compensations/9999

@@ -1,0 +1,184 @@
+
+name: insurbridge
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: insurbridge-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [insurbridge-net]
+
+  mongodb:
+    image: mongo:8
+    container_name: insurbridge-mongodb
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [insurbridge-net]
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: insurbridge-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [insurbridge-net]
+
+  eureka:
+    build:
+      context: ./Backend/eureka
+    container_name: insurbridge-eureka
+    ports:
+      - "8761:8761"
+    environment:
+      SERVER_PORT: 8761
+    networks: [insurbridge-net]
+
+  customer-center:
+    build: ./Backend/Microservices/customer-center
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/customer_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    depends_on:
+      mysql: {condition: service_healthy}
+      eureka: {condition: service_started}
+    ports: ["8081:8081"]
+    restart: unless-stopped
+    networks: [insurbridge-net]
+
+  ms2-policy:
+    build: ./Backend/Microservices/ms2-policy
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/policy_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    depends_on:
+      mysql: {condition: service_healthy}
+      eureka: {condition: service_started}
+    ports: ["8083:8083"]
+    restart: unless-stopped
+    networks: [insurbridge-net]
+
+  claims-center:
+    build: ./Backend/Microservices/claims-center
+    environment:
+      SERVER_PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/claims_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      APP_RABBITMQ_CLAIM_APPROVED_QUEUE: claim.approved.queue
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    depends_on:
+      mysql: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      eureka: {condition: service_started}
+    ports: ["8085:8085"]
+    restart: unless-stopped
+    networks: [insurbridge-net]
+
+  payments-service:
+    build: ./Backend/Microservices/payments-service
+    container_name: insurbridge-payments
+    environment:
+      PORT: 8084
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/payments_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      APP_RABBIT_LISTENER_ENABLED: "true"
+      SPRING_AMQP_DESERIALIZATION_TRUST_ALL: "true"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    depends_on:
+      mysql: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      eureka: {condition: service_started}
+    ports: ["8084:8084"]
+    restart: unless-stopped
+    networks: [insurbridge-net]
+
+  risk-analytics-python:
+    build: ./Backend/Microservices/risk-analytics-python
+    container_name: insurbridge-risk-analytics
+    environment:
+      APP_NAME: risk-analytics-center
+      APP_PORT: 8086
+      MONGODB_URL: mongodb://mongodb:27017
+      MONGODB_DATABASE: risk_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      EUREKA_SERVER: http://eureka:8761/eureka
+    depends_on:
+      mongodb: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      eureka: {condition: service_started}
+    ports: ["8086:8086"]
+    restart: unless-stopped
+    networks: [insurbridge-net]
+
+  gateway:
+    build: ./Backend/gateway
+    container_name: insurbridge-gateway
+    environment:
+      SERVER_PORT: 8089
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    depends_on:
+      eureka: {condition: service_started}
+      payments-service: {condition: service_started}
+      customer-center: {condition: service_started}
+      ms2-policy: {condition: service_started}
+      claims-center: {condition: service_started}
+    ports: ["8089:8089"]
+    restart: unless-stopped
+    networks: [insurbridge-net]
+
+  frontend:
+    build: ./Frontend
+    container_name: insurbridge-frontend
+    depends_on:
+      gateway: {condition: service_started}
+    ports: ["4200:80"]
+    restart: unless-stopped
+    networks: [insurbridge-net]
+
+volumes:
+  mysql_data:
+  mongo_data:
+
+networks:
+  insurbridge-net:
+    driver: bridge
