@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: claims-center
+  config:
+    import: "optional:configserver:http://localhost:8888"
+
 
   datasource:
     url: jdbc:mysql://localhost:3306/claims_db?createDatabaseIfNotExist=true
