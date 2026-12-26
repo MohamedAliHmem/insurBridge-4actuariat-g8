@@ -59,6 +59,17 @@ services:
       SERVER_PORT: 8761
     networks: [insurbridge-net]
 
+  config-server:
+    build:
+      context: ./Backend/config-server
+    image: zeineb777/insurbridge-config-server:latest
+    container_name: insurbridge-config-server
+    environment:
+      SERVER_PORT: 8888
+    ports:
+      - "8888:8888"
+    restart: unless-stopped
+    networks: [insurbridge-net]
   customer-center:
     build: ./Backend/Microservices/customer-center
     image: zeineb777/insurbridge-customer-center:latest
@@ -119,6 +130,7 @@ services:
     container_name: insurbridge-payments
     environment:
       SERVER_PORT: 8084
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/payments_db?createDatabaseIfNotExist=true
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
@@ -133,6 +145,7 @@ services:
       mysql: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
       eureka: {condition: service_started}
+      config-server: {condition: service_started}
     ports: ["8084:8084"]
     restart: unless-stopped
     networks: [insurbridge-net]
@@ -162,6 +175,7 @@ services:
     container_name: insurbridge-gateway
     environment:
       SERVER_PORT: 8089
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
     depends_on:
       eureka: {condition: service_started}
@@ -169,6 +183,7 @@ services:
       customer-center: {condition: service_started}
       ms2-policy: {condition: service_started}
       claims-center: {condition: service_started}
+      config-server: {condition: service_started}
     ports: ["8089:8089"]
     restart: unless-stopped
     networks: [insurbridge-net]
