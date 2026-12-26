@@ -1,5 +1,6 @@
 server:
-  port: ${PORT:8084}
+  port: ${SERVER_PORT:8084}
+
 
 spring:
   application:
@@ -19,14 +20,20 @@ spring:
     listener:
       simple:
         auto-startup: ${APP_RABBIT_LISTENER_ENABLED:false}
+  cloud:
+    openfeign:
+      client:
+        config:
+          ms2-policy:
+            loggerLevel: basic
+            connectTimeout: 2000
+            readTimeout: 3000
 
 eureka:
   client:
     enabled: true
     register-with-eureka: true
     fetch-registry: true
-    healthcheck:
-      enabled: true
     service-url:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
   instance:

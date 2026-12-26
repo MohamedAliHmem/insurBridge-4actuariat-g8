@@ -404,6 +404,5 @@ cd ../risk-analytics-center
   - `chore(...)`: Configuration build, dépendances ou refactoring
 
 
-
 ## Livrable Docker et Frontend MS4
 Voir [DOCKER-FRONTEND-GUIDE.md](DOCKER-FRONTEND-GUIDE.md) pour les commandes de lancement.

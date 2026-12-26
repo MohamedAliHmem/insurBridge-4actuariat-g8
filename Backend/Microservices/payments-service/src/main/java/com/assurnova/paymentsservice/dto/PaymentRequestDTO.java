@@ -2,7 +2,6 @@ package com.assurnova.paymentsservice.dto;
 
 import com.assurnova.paymentsservice.enums.PaymentMethod;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -14,8 +13,7 @@ public class PaymentRequestDTO {
     @NotNull
     private Long customerId;
 
-    @NotNull
-    @Positive
+    // Amount and due date are derived from the policy returned by MS2.
     private BigDecimal amount;
 
     private LocalDate dueDate;

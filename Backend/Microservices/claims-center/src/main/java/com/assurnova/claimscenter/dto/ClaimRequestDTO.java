@@ -1,3 +1,4 @@
+
 package com.assurnova.claimscenter.dto;
 
 import com.assurnova.claimscenter.enums.ClaimType;
