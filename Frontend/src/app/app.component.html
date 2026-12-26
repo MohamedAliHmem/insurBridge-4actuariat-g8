@@ -75,8 +75,7 @@
         <form (ngSubmit)="createPayment()">
           <label>Identifiant du client<input type="number" name="customerId" [(ngModel)]="form.customerId" min="1" required></label>
           <label>Identifiant du contrat<input type="number" name="policyId" [(ngModel)]="form.policyId" min="1" required></label>
-          <label>Montant (TND)<input type="number" name="amount" [(ngModel)]="form.amount" min="0.01" step="0.01" required></label>
-          <label>Date d'échéance<input type="date" name="dueDate" [(ngModel)]="form.dueDate"></label>
+          <p class="subtitle">Le montant de l'échéance et sa date sont calculés automatiquement à partir de la prime et de la fréquence du contrat dans MS2 Policy.</p>
           <label>Moyen de paiement<select name="paymentMethod" [(ngModel)]="form.paymentMethod"><option *ngFor="let m of methods" [value]="m">{{m}}</option></select></label>
           <p class="form-error" *ngIf="error">{{error}}</p>
           <div class="modal-actions"><button type="button" class="secondary" (click)="showForm=false">Annuler</button><button type="submit" class="primary" [disabled]="saving">{{saving?'Création...':'Créer le paiement'}}</button></div>

@@ -17,8 +17,7 @@ interface Compensation {
   paymentDate: string | null; status: CompensationStatus;
 }
 interface PaymentForm {
-  policyId: number | null; customerId: number | null; amount: number | null;
-  dueDate: string; paymentMethod: string;
+  policyId: number | null; customerId: number | null; paymentMethod: string;
 }
 
 @Component({
@@ -47,7 +46,7 @@ export class AppComponent implements OnInit {
   ngOnInit(): void { this.loadAll(); }
 
   emptyForm(): PaymentForm {
-    return { policyId: null, customerId: null, amount: null, dueDate: '', paymentMethod: 'CARD' };
+    return { policyId: null, customerId: null, paymentMethod: 'CARD' };
   }
 
   loadAll(): void {
@@ -99,16 +98,14 @@ export class AppComponent implements OnInit {
 
   createPayment(): void {
     this.error = ''; this.success = '';
-    if (!this.form.policyId || !this.form.customerId || !this.form.amount || this.form.amount <= 0) {
-      this.error = 'Renseignez un contrat, un client et un montant positif.';
+    if (!this.form.policyId || !this.form.customerId) {
+      this.error = 'Renseignez un contrat et un client.';
       return;
     }
     this.saving = true;
     const body = {
       policyId: Number(this.form.policyId),
       customerId: Number(this.form.customerId),
-      amount: Number(this.form.amount),
-      dueDate: this.form.dueDate || null,
       paymentMethod: this.form.paymentMethod
     };
     this.http.post<Payment>('/api/payments', body).subscribe({

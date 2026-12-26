@@ -9,6 +9,7 @@ Ce dossier complète le ZIP du projet sans remplacer les sources métier des aut
 - `docker-compose.yml` : MySQL, MongoDB, RabbitMQ, Eureka, MS1, MS2, MS3, MS4, MS5 Python, Gateway et frontend.
 - `Frontend/` : application Angular MS4 (paiements et indemnisations), formulaires, tableaux, recherche, détails et changements de statut.
 - `payments-service/application.yml` rendu configurable par variables d'environnement afin que `localhost` ne soit pas utilisé depuis un conteneur.
+- MS4 ↔ MS2 : Payments récupère les données de police (client, prime annuelle, fréquence, date de début), vérifie l'appartenance et la validité, puis calcule le montant de l'échéance et sa prochaine date. Les appels MS2 ont un timeout et une réponse 503 contrôlée en cas d'indisponibilité.
 
 ## Important : composants absents du ZIP
 Le ZIP ne contient pas de Config Server ni de Keycloak. Ils ne sont donc pas inventés ou ajoutés à Compose. Le Gateway et Eureka sont présents. La sécurité Keycloak devra être intégrée lorsque le module sera disponible et configuré par l'équipe.
@@ -81,8 +82,9 @@ docker compose down -v
 - 5672 / 15672 : RabbitMQ AMQP / Management
 
 ## Points à valider avec l'équipe avant la démonstration
-- Le producteur MS3 publie bien `ClaimApproved` dans `claim.approved.queue` et avec les champs attendus par `ClaimApprovedEvent`.
-- Le listener Payments est activé seulement quand ce contrat est confirmé.
+- **À corriger côté MS3 avant validation financière** : le producteur actuel remplit `approvedAmount` avec `claimedAmount`, `deductible` avec `0` et `coverageAmount` avec `claimedAmount`. Le dossier de conception exige le montant réellement approuvé par le gestionnaire et les valeurs réelles de franchise/plafond du contrat. Le consommateur MS4 est prêt à lire ces champs, mais ne peut pas inventer les valeurs manquantes.
+- Le producteur MS3 doit publier `ClaimApproved` dans `claim.approved.queue` avec `eventId`, `claimId`, `customerId`, `policyId`, `approvedAmount`, `deductible`, `coverageAmount` et `approvalDate` (ainsi que `currency` si le contrat partagé le conserve).
+- Le listener Payments est désactivé par défaut (`APP_RABBIT_LISTENER_ENABLED=false`) et activé uniquement après validation du contrat d'événement côté MS3. Dans Compose, la variable est configurable via `.env`.
 - Les identifiants et noms de files RabbitMQ de MS5 sont cohérents avec le producteur MS3.
 - Les API du Gateway et les services sont bien enregistrés dans Eureka.
 - Les dépendances Spring Boot / Spring Cloud des POM de l'équipe sont compatibles. Le build Docker les résout au moment du `docker compose up --build`.
@@ -99,3 +101,6 @@ docker compose down -v
 - `PATCH /api/compensations/{id}/status?status=...`
 
 Les statuts proposés dans l'interface respectent les transitions codées dans le service Payments.
+
+### Création d'un paiement
+Le frontend envoie `policyId`, `customerId` et `paymentMethod`. Le montant et l'échéance ne sont plus saisis manuellement : MS4 les calcule depuis `premiumAmount`, `paymentFrequency` et `startDate` renvoyés par MS2. La prime annuelle est divisée par 12 (MONTHLY), 4 (QUARTERLY) ou 1 (ANNUAL). L'échéance choisie est la prochaine date non échue sans paiement déjà enregistré pour cette police.

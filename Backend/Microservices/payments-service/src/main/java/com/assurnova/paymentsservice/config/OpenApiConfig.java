@@ -18,6 +18,10 @@ public class OpenApiConfig {
                         .title("Payments Service")
                         .description("Gestion des paiements et indemnisations")
                         .version("1.0.0"))
-                .servers(List.of(new Server().url("http://localhost:8089")));
+                .servers(List.of(
+                        new Server()
+                                .url("http://localhost:8089")
+                                .description("API Gateway")
+                ));
     }
 }

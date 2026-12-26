@@ -1,5 +1,6 @@
 server:
-  port: ${PORT:8084}
+  port: ${SERVER_PORT:8084}
+
 
 spring:
   application:
@@ -12,7 +13,7 @@ spring:
     hibernate:
       ddl-auto: update
   config:
-    import: "optional:configserver:http://localhost:8888"
+    import: "optional:configserver:http://config-server:8888"
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:localhost}
     port: ${SPRING_RABBITMQ_PORT:5672}
@@ -21,14 +22,20 @@ spring:
     listener:
       simple:
         auto-startup: ${APP_RABBIT_LISTENER_ENABLED:false}
+  cloud:
+    openfeign:
+      client:
+        config:
+          ms2-policy:
+            loggerLevel: basic
+            connectTimeout: 2000
+            readTimeout: 3000
 
 eureka:
   client:
     enabled: true
     register-with-eureka: true
     fetch-registry: true
-    healthcheck:
-      enabled: true
     service-url:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
   instance:

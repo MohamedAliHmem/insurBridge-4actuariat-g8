@@ -12,4 +12,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByCustomerId(Long customerId);
 
     Optional<Payment> findByPaymentReference(String paymentReference);
+
+    boolean existsByPolicyIdAndDueDate(Long policyId, java.time.LocalDate dueDate);
 }
