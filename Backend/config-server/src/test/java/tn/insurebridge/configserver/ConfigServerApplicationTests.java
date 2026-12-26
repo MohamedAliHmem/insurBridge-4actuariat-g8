@@ -1,10 +1,10 @@
-package com.assurnova.paymentsservice;
+package tn.insurebridge.configserver;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class PaymentsServiceApplicationTests {
+class ConfigServerApplicationTests {
 
     @Test
     void contextLoads() {

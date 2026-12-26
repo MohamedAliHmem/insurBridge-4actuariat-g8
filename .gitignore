@@ -17,3 +17,16 @@ __pycache__/
 **/.pytest_cache/
 *.egg-info/
 **/*.egg-info/
+
+# Python virtual environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE files
+.idea/
+*.iml
+
+# Local environment secrets
+.env
