@@ -1,0 +1,88 @@
+<main class="container">
+  <section class="welcome">
+    <div><h1>Sinistres</h1><p class="subtitle">Déclarez les sinistres, examinez les dossiers et prenez une décision.</p></div>
+    <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Déclarer un sinistre</button>
+  </section>
+
+  <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
+
+  <section class="panel">
+    <div class="toolbar">
+      <app-tabs [tabs]="tabs" [(value)]="status"></app-tabs>
+      <label class="search"><app-icon name="search"/><input [(ngModel)]="search" aria-label="Référence, client ou contrat" placeholder="Référence, client ou contrat"></label>
+      <button class="icon-button bordered" type="button" aria-label="Actualiser" title="Actualiser" (click)="load()"><app-icon name="refresh"/></button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Dossier</th><th>Client</th><th>Contrat</th><th>Type</th><th>Incident</th><th>Montant demandé</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          @for (c of filtered; track c.id) {
+            <tr class="click-row" (click)="selected = c">
+              <td><strong class="reference">{{ c.claimReference }}</strong><small class="muted">#{{ c.id }}</small></td>
+              <td>{{ customerName(c.customerId) }}</td><td>{{ policyNumber(c.policyId) }}</td><td>{{ typeLabels[c.claimType] }}</td>
+              <td>{{ c.incidentDate ? (c.incidentDate | date:'dd/MM/yyyy') : '—' }}</td>
+              <td class="amount">{{ c.claimedAmount | currency:'TND':'symbol':'1.2-2' }}</td>
+              <td><span class="status" [class]="c.status.toLowerCase()">{{ statusLabels[c.status] }}</span></td>
+              <td><button class="row-button" type="button" aria-label="Ouvrir la fiche" (click)="$event.stopPropagation(); selected = c"><app-icon name="right"/></button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty">{{ loading ? 'Chargement...' : 'Aucun sinistre trouvé.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (selected; as c) {
+    <section class="panel detail-panel">
+      <div class="panel-heading">
+        <div><h2>{{ c.claimReference }} <span class="status" [class]="c.status.toLowerCase()">{{ statusLabels[c.status] }}</span></h2></div>
+        <button class="close-button" type="button" aria-label="Fermer la fiche" (click)="selected = null"><app-icon name="close"/></button>
+      </div>
+      <app-steps [steps]="stepsOf(c)" [current]="stepIndex[c.status]" [stopped]="c.status === 'REJECTED'"></app-steps>
+      <div class="detail-grid">
+        <div><small>Client</small><strong>{{ customerName(c.customerId) }}</strong></div>
+        <div><small>Contrat</small><strong>{{ policyNumber(c.policyId) }}</strong></div>
+        <div><small>Type</small><strong>{{ typeLabels[c.claimType] }}</strong></div>
+        <div><small>Montant demandé</small><strong>{{ c.claimedAmount | currency:'TND':'symbol':'1.2-2' }}</strong></div>
+        <div><small>Date de l'incident</small><strong>{{ c.incidentDate ? (c.incidentDate | date:'dd/MM/yyyy') : '—' }}</strong></div>
+        <div><small>Déclaré le</small><strong>{{ c.submissionDate | date:'dd/MM/yyyy HH:mm' }}</strong></div>
+        <div class="wide"><small>Description</small><strong>{{ c.description }}</strong></div>
+      </div>
+      @if (transitions[c.status].length) {
+        <div class="status-actions">
+          @for (t of transitions[c.status]; track t.status) {
+            <button class="small" [class]="t.status === 'REJECTED' ? 'danger' : 'primary'" type="button" (click)="changeStatus(c, t.status)">{{ t.label }}</button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (showForm) {
+    <div class="modal-backdrop">
+      <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="claim-form-title">
+        <div class="panel-heading">
+          <h2 id="claim-form-title">Déclarer un sinistre</h2>
+          <button class="close-button" type="button" aria-label="Fermer" (click)="showForm = false"><app-icon name="close"/></button>
+        </div>
+        <form class="form-grid" #f="ngForm" (ngSubmit)="save(f)" (input)="formError = ''" novalidate>
+          <label class="wide">Contrat *<app-select name="policy" #policy="ngModel" [(ngModel)]="form.policy" [options]="policyOptions" placeholder="Choisir un contrat actif" emptyText="Aucun contrat actif" required></app-select>
+            <app-field-error [control]="policy"></app-field-error></label>
+          <label>Date de l'incident *<app-date name="incidentDate" #incidentDate="ngModel" [(ngModel)]="form.incidentDate" required [max]="maxIncidentDate"></app-date>
+            <app-field-error [control]="incidentDate" [extra]="incidentDateError"></app-field-error></label>
+          <label>Montant demandé (TND) *<input type="number" name="claimedAmount" #claimedAmount="ngModel" [(ngModel)]="form.claimedAmount" required min="0.01" step="0.01">
+            <app-field-error [control]="claimedAmount"></app-field-error></label>
+          <label class="wide">Description *<textarea name="description" #description="ngModel" [(ngModel)]="form.description" required minlength="10" maxlength="1000" rows="4" placeholder="Circonstances, lieu, dégâts constatés..."></textarea>
+            <app-field-error [control]="description" format="Décrivez l'incident en 10 caractères minimum."></app-field-error></label>
+          @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+          <div class="modal-actions">
+            <button type="button" class="secondary" (click)="showForm = false">Annuler</button>
+            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Envoi...' : 'Déclarer' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</main>

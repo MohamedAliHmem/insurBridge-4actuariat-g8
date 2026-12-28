@@ -1,0 +1,80 @@
+<main class="container">
+  <section class="welcome">
+    <div><h1>Analyse des risques</h1><p class="subtitle">Un score indicatif pour aider à examiner les sinistres. La décision reste au gestionnaire.</p></div>
+    <button class="primary" type="button" (click)="openForm()">Analyser un sinistre</button>
+  </section>
+
+  <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
+
+  <section class="panel">
+    <div class="toolbar">
+      <app-tabs [tabs]="tabs" [(value)]="level"></app-tabs>
+      <label class="search"><app-icon name="search"/><input [(ngModel)]="search" aria-label="Sinistre ou client" placeholder="Sinistre ou client"></label>
+      <button class="icon-button bordered" type="button" aria-label="Actualiser" title="Actualiser" (click)="load()"><app-icon name="refresh"/></button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sinistre</th><th>Client</th><th>Score</th><th>Niveau</th><th>Analysé le</th><th></th></tr></thead>
+        <tbody>
+          @for (a of filtered; track a.assessmentId) {
+            <tr class="click-row" (click)="selected = a">
+              <td><strong class="reference">{{ claimReference(a.claimId) }}</strong><small class="muted">#{{ a.claimId }}</small></td>
+              <td>{{ customerName(a.customerId) }}</td>
+              <td><div class="score"><strong>{{ a.riskScore }}</strong><div class="score-track"><div [class]="'risk-' + a.riskLevel.toLowerCase()" [style.width.%]="a.riskScore"></div></div></div></td>
+              <td><span class="status" [class]="'risk-' + a.riskLevel.toLowerCase()">{{ levelLabels[a.riskLevel] }}</span></td>
+              <td>{{ a.analysisDate | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><button class="row-button" type="button" aria-label="Ouvrir la fiche" (click)="$event.stopPropagation(); selected = a"><app-icon name="right"/></button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="empty">{{ loading ? 'Chargement...' : 'Aucune analyse. Cliquez sur « Analyser un sinistre » pour lancer la première.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (selected; as a) {
+    <section class="panel detail-panel">
+      <div class="panel-heading">
+        <div><h2>{{ claimReference(a.claimId) }} <span class="status" [class]="'risk-' + a.riskLevel.toLowerCase()">{{ levelLabels[a.riskLevel] }}</span></h2></div>
+        <button class="close-button" type="button" aria-label="Fermer la fiche" (click)="selected = null"><app-icon name="close"/></button>
+      </div>
+      <p class="big-score"><strong>{{ a.riskScore }}</strong> / 100</p>
+      <div class="score-track large"><div [class]="'risk-' + a.riskLevel.toLowerCase()" [style.width.%]="a.riskScore"></div></div>
+      <p class="score-scale">Faible : 0 à 39. Moyen : 40 à 69. Élevé : 70 à 100.</p>
+
+      <h3>Pourquoi ce score</h3>
+      <ul class="factors">
+        @for (x of factorsOf(a); track x.text) { <li><span>{{ x.text }}</span><strong>+{{ x.points }}</strong></li> }
+      </ul>
+      @if (missingOf(a); as missing) { <p class="form-hint">Pas encore pris en compte, faute d'information : {{ missing }}.</p> }
+
+      <div class="detail-grid">
+        <div><small>Client</small><strong>{{ customerName(a.customerId) }}</strong></div>
+        <div><small>Analysé le</small><strong>{{ a.analysisDate | date:'dd/MM/yyyy HH:mm' }}</strong></div>
+      </div>
+    </section>
+  }
+
+  @if (showForm) {
+    <div class="modal-backdrop">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="risk-form-title">
+        <div class="panel-heading">
+          <h2 id="risk-form-title">Analyser un sinistre</h2>
+          <button class="close-button" type="button" aria-label="Fermer" (click)="showForm = false"><app-icon name="close"/></button>
+        </div>
+        <form #f="ngForm" (ngSubmit)="analyse(f)" novalidate>
+          <p class="form-hint">Le score dépend du montant demandé et du délai entre l'incident et la déclaration.</p>
+          <label>Sinistre *<app-select name="claim" #claim="ngModel" [(ngModel)]="claimToAnalyse" [options]="claimOptions" placeholder="Choisir un sinistre" emptyText="Aucun sinistre à analyser" required></app-select>
+            <app-field-error [control]="claim"></app-field-error></label>
+          @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+          <div class="modal-actions">
+            <button type="button" class="secondary" (click)="showForm = false">Annuler</button>
+            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Analyse...' : 'Lancer l\'analyse' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</main>

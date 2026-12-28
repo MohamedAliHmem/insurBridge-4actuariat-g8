@@ -1,4 +1,15 @@
-# InsurBridge — Frontend MS4 Payments
+# InsurBridge — Frontend
+
+Une seule application Angular, une page par microservice :
+- `/customers` : clients (MS1) — `src/app/customers/`
+- `/policies` : contrats (MS2) — `src/app/policies/`
+- `/claims` : sinistres (MS3) — `src/app/claims/`
+- `/risks` : analyse des risques (MS5 Python) — `src/app/risks/`
+- `/payments` : paiements et indemnisations (MS4) — `src/app/payments/`
+
+Pour ajouter une page : créer un dossier dans `src/app/`, puis une ligne dans `app.routes.ts` et une ligne dans `pages` (`app.component.ts`).
+
+Composants communs, dans `src/app/shared/` : `app-select` (liste déroulante), `app-date` (calendrier), `app-field-error` (message sous un champ), `app-tabs` (filtre par statut), `app-steps` (étapes d'un dossier), `ConfirmService` (fenêtre de confirmation).
 
 ## Développement local
 Prérequis : Node.js 22 et npm.

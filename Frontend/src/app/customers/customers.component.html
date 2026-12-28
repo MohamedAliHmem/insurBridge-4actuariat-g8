@@ -1,0 +1,99 @@
+<main class="container">
+  <section class="welcome">
+    <div><h1>Clients</h1><p class="subtitle">Créez, recherchez et mettez à jour les fiches des assurés.</p></div>
+    <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Nouveau client</button>
+  </section>
+
+  <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
+
+  <section class="panel">
+    <div class="toolbar">
+      <app-tabs [tabs]="tabs" [(value)]="status"></app-tabs>
+      <label class="search"><app-icon name="search"/><input [(ngModel)]="keyword" (ngModelChange)="searchSoon()" aria-label="Nom, prénom ou email" placeholder="Nom, prénom ou email"></label>
+      <label class="search city"><input [(ngModel)]="city" (ngModelChange)="searchSoon()" aria-label="Ville" placeholder="Ville"></label>
+      <button class="icon-button bordered" type="button" aria-label="Actualiser" title="Actualiser" (click)="load()"><app-icon name="refresh"/></button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Client</th><th>N° identité</th><th>Email</th><th>Ville</th><th>Profession</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          @for (c of filtered; track c.id) {
+            <tr class="click-row" (click)="selected = c">
+              <td><div class="person"><span class="avatar" aria-hidden="true">{{ initials(c) }}</span><div><strong class="reference">{{ c.lastName }} {{ c.firstName }}</strong><small class="muted">#{{ c.id }}</small></div></div></td>
+              <td>{{ c.nationalId }}</td><td>{{ c.email }}</td><td>{{ c.address.city }}</td>
+              <td>{{ professionLabels[c.profession] }}</td>
+              <td><span class="status" [class]="c.status.toLowerCase()">{{ statusLabel(c.status) }}</span></td>
+              <td><button class="row-button" type="button" aria-label="Ouvrir la fiche" (click)="$event.stopPropagation(); selected = c"><app-icon name="right"/></button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="empty">{{ loading ? 'Chargement...' : 'Aucun client trouvé.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (selected; as c) {
+    <section class="panel detail-panel">
+      <div class="panel-heading">
+        <div><h2>{{ c.firstName }} {{ c.lastName }} <span class="status" [class]="c.status.toLowerCase()">{{ statusLabel(c.status) }}</span></h2></div>
+        <button class="close-button" type="button" aria-label="Fermer la fiche" (click)="selected = null"><app-icon name="close"/></button>
+      </div>
+      <div class="detail-grid">
+        <div><small>N° identité</small><strong>{{ c.nationalId }}</strong></div>
+        <div><small>Date de naissance</small><strong>{{ c.birthDate | date:'dd/MM/yyyy' }} ({{ c.age }} ans)</strong></div>
+        <div><small>Profession</small><strong>{{ professionLabels[c.profession] }}</strong></div>
+        <div><small>Client depuis</small><strong>{{ c.createdAt | date:'dd/MM/yyyy' }}</strong></div>
+        <div><small>Email</small><strong>{{ c.email }}</strong></div>
+        <div><small>Téléphone</small><strong>{{ c.phone || '—' }}</strong></div>
+        <div><small>Adresse</small><strong>{{ c.address.street || '—' }}</strong></div>
+        <div><small>Ville</small><strong>{{ c.address.postalCode }} {{ c.address.city }}</strong></div>
+      </div>
+      <div class="status-actions">
+        <button class="primary small" type="button" (click)="openEdit(c)">Modifier</button>
+        @if (c.status === 'ACTIVE') {
+          <button class="danger small" type="button" (click)="toggleStatus(c)">Désactiver</button>
+        } @else {
+          <button class="secondary small" type="button" (click)="toggleStatus(c)">Réactiver</button>
+        }
+      </div>
+    </section>
+  }
+
+  @if (showForm) {
+    <div class="modal-backdrop">
+      <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="customer-form-title">
+        <div class="panel-heading">
+          <h2 id="customer-form-title">{{ editingId === null ? 'Nouveau client' : 'Modifier le client #' + editingId }}</h2>
+          <button class="close-button" type="button" aria-label="Fermer" (click)="showForm = false"><app-icon name="close"/></button>
+        </div>
+        <form class="form-grid" #f="ngForm" (ngSubmit)="save(f)" (input)="formError = ''" novalidate>
+          <label>Prénom *<input name="firstName" #firstName="ngModel" [(ngModel)]="form.firstName" required [pattern]="namePattern" maxlength="50">
+            <app-field-error [control]="firstName" [extra]="fieldErrors['firstName']" format="2 lettres minimum, sans chiffre."></app-field-error></label>
+          <label>Nom *<input name="lastName" #lastName="ngModel" [(ngModel)]="form.lastName" required [pattern]="namePattern" maxlength="50">
+            <app-field-error [control]="lastName" [extra]="fieldErrors['lastName']" format="2 lettres minimum, sans chiffre."></app-field-error></label>
+          <label>CIN ou passeport *<input name="nationalId" #nationalId="ngModel" [(ngModel)]="form.nationalId" required [pattern]="nationalIdPattern" maxlength="9" placeholder="09876543">
+            <app-field-error [control]="nationalId" [extra]="fieldErrors['nationalId']" format="CIN : 8 chiffres. Passeport : une lettre puis 5 à 8 caractères."></app-field-error></label>
+          <label>Date de naissance *<app-date name="birthDate" #birthDate="ngModel" [(ngModel)]="form.birthDate" required [min]="minBirthDate" startView="years" [max]="maxBirthDate"></app-date>
+            <app-field-error [control]="birthDate" [extra]="fieldErrors['birthDate'] || birthDateError"></app-field-error></label>
+          <label>Email *<input type="email" name="email" #email="ngModel" [(ngModel)]="form.email" required [pattern]="emailPattern" maxlength="120" placeholder="nom@exemple.com">
+            <app-field-error [control]="email" [extra]="fieldErrors['email']" format="Exemple attendu : nom@exemple.com"></app-field-error></label>
+          <label>Téléphone<input type="tel" name="phone" #phone="ngModel" [ngModel]="form.phone" (ngModelChange)="setPhone($event)" [pattern]="phonePattern" maxlength="20" placeholder="20123456">
+            <app-field-error [control]="phone" [extra]="fieldErrors['phone']" format="8 chiffres, ou format international (+216...)."></app-field-error></label>
+          <label>Profession *<app-select name="profession" [(ngModel)]="form.profession" [options]="professionOptions" required></app-select></label>
+          <label>Rue<input name="street" [(ngModel)]="form.address.street" maxlength="150"></label>
+          <label>Ville *<input name="addressCity" #city="ngModel" [(ngModel)]="form.address.city" required [pattern]="namePattern" maxlength="80">
+            <app-field-error [control]="city" [extra]="fieldErrors['address.city']" format="2 lettres minimum, sans chiffre."></app-field-error></label>
+          <label>Code postal<input name="postalCode" #postalCode="ngModel" [(ngModel)]="form.address.postalCode" [pattern]="postalCodePattern" maxlength="4" inputmode="numeric" placeholder="1002">
+            <app-field-error [control]="postalCode" [extra]="fieldErrors['address.postalCode']" format="Le code postal contient 4 chiffres."></app-field-error></label>
+          @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+          <div class="modal-actions">
+            <button type="button" class="secondary" (click)="showForm = false">Annuler</button>
+            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Enregistrement...' : 'Enregistrer' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</main>

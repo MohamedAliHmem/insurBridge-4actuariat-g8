@@ -1,0 +1,41 @@
+<div class="date-field" [class.open]="open" (keydown)="onKey($event)">
+  <input type="text" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" maxlength="10"
+         [value]="text" [disabled]="disabled" #field (input)="onInput(field)" (blur)="onBlur()">
+  <button type="button" class="date-button" aria-label="Ouvrir le calendrier" [attr.aria-expanded]="open" [disabled]="disabled" (click)="toggle()"><app-icon name="calendar"/></button>
+
+  @if (open) {
+    <div class="calendar" role="dialog" aria-label="Choisir une date" [style]="panel">
+      <div class="calendar-head">
+        <button type="button" class="calendar-title" (click)="switchView()">
+          <span>{{ view === 'days' ? title : view === 'months' ? year : years[0] + ' à ' + years[11] }}</span><app-icon name="down"/>
+        </button>
+        <button type="button" class="calendar-nav" aria-label="Précédent" (click)="move(-1)"><app-icon name="left"/></button>
+        <button type="button" class="calendar-nav" aria-label="Suivant" (click)="move(1)"><app-icon name="right"/></button>
+      </div>
+
+      @switch (view) {
+        @case ('days') {
+          <div class="calendar-days">
+            @for (w of weekDays; track w) { <span aria-hidden="true">{{ w }}</span> }
+            @for (d of days; track d.iso) {
+              <button type="button" class="day" [class.other]="d.otherMonth" [class.today]="d.iso === todayIso" [class.selected]="d.iso === value"
+                      [disabled]="d.disabled" [attr.tabindex]="d.iso === cursor ? 0 : -1" [attr.aria-label]="d.iso.split('-').reverse().join('/')"
+                      [attr.aria-pressed]="d.iso === value" (click)="pickDay(d.iso)">{{ d.label }}</button>
+            }
+          </div>
+          @if (todayAllowed) { <button type="button" class="calendar-today" (click)="pickDay(todayIso)">Aujourd'hui</button> }
+        }
+        @case ('months') {
+          <div class="calendar-grid">
+            @for (m of months; track m; let i = $index) { <button type="button" [disabled]="monthDisabled(i)" [class.selected]="i === month" (click)="pickMonth(i)">{{ m }}</button> }
+          </div>
+        }
+        @case ('years') {
+          <div class="calendar-grid">
+            @for (y of years; track y) { <button type="button" [disabled]="yearDisabled(y)" [class.selected]="y === year" (click)="pickYear(y)">{{ y }}</button> }
+          </div>
+        }
+      }
+    </div>
+  }
+</div>

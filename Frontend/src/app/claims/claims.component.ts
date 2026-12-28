@@ -1,0 +1,203 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { Customer } from '../customers/customer.model';
+import { CustomerService } from '../customers/customer.service';
+import { Policy } from '../policies/policy.model';
+import { PolicyService } from '../policies/policy.service';
+import { ConfirmService } from '../shared/confirm.service';
+import { today } from '../shared/date';
+import { DatePickerComponent } from '../shared/date-picker.component';
+import { FieldErrorComponent } from '../shared/field-error.component';
+import { IconComponent } from '../shared/icon.component';
+import { errorMessage } from '../shared/http-error';
+import { NoticeComponent } from '../shared/notice.component';
+import { SelectComponent, SelectOption } from '../shared/select.component';
+import { StepsComponent } from '../shared/steps.component';
+import { Tab, TabsComponent, statusTabs } from '../shared/tabs.component';
+import {
+  CLAIM_STATUS_LABELS, CLAIM_TRANSITIONS, CLAIM_TYPE_LABELS, Claim, ClaimStatus
+} from './claim.model';
+import { ClaimService } from './claim.service';
+
+interface ClaimForm {
+  policy: Policy | null;
+  description: string;
+  claimedAmount: number | null;
+  incidentDate: string;
+}
+
+@Component({
+  selector: 'app-claims',
+  standalone: true,
+  imports: [
+    FormsModule, DatePipe, CurrencyPipe, SelectComponent,
+    FieldErrorComponent, IconComponent, NoticeComponent, TabsComponent,
+    DatePickerComponent, StepsComponent
+  ],
+  templateUrl: './claims.component.html'
+})
+export class ClaimsComponent implements OnInit {
+  private readonly service = inject(ClaimService);
+  private readonly policyService = inject(PolicyService);
+  private readonly customerService = inject(CustomerService);
+  private readonly confirm = inject(ConfirmService);
+
+  readonly statusLabels = CLAIM_STATUS_LABELS;
+  readonly typeLabels = CLAIM_TYPE_LABELS;
+  readonly transitions = CLAIM_TRANSITIONS;
+  readonly stepIndex: Record<ClaimStatus, number> = { SUBMITTED: 0, UNDER_REVIEW: 1, APPROVED: 2, REJECTED: 2, CLOSED: 3 };
+  readonly maxIncidentDate = today();
+
+  claims: Claim[] = [];
+  tabs: Tab[] = [];
+  policies: Policy[] = [];
+  customers: Customer[] = [];
+  policyOptions: SelectOption[] = [];
+  selected: Claim | null = null;
+  loading = false;
+  saving = false;
+  error = '';
+  success = '';
+
+  // MS3 n'a pas d'API de recherche : on filtre la liste déjà chargée
+  search = '';
+  status = ''; // onglet choisi
+
+  showForm = false;
+  form: ClaimForm = this.emptyForm();
+  formError = '';
+
+  ngOnInit(): void {
+    this.load();
+    this.loadPolicies();
+    this.customerService.search('', '', '').subscribe({
+      next: data => { this.customers = data; this.buildPolicyOptions(); },
+      error: () => this.customers = []
+    });
+  }
+
+  load(): void {
+    this.loading = true;
+    this.error = '';
+    this.service.getAll().subscribe({
+      next: data => {
+        this.claims = data;
+        this.loading = false;
+        this.tabs = statusTabs(
+          { SUBMITTED: 'Déclarés', UNDER_REVIEW: 'En examen', APPROVED: 'Approuvés', REJECTED: 'Rejetés', CLOSED: 'Clôturés' },
+          data.map(c => c.status));
+      },
+      error: err => { this.loading = false; this.error = this.messageOf(err); }
+    });
+  }
+
+  private loadPolicies(): void {
+    this.policyService.getAll().subscribe({
+      next: data => { this.policies = data; this.buildPolicyOptions(); },
+      error: () => this.policies = []
+    });
+  }
+
+  get filtered(): Claim[] {
+    const q = this.search.trim().toLowerCase();
+    return this.claims.filter(c =>
+      (!this.status || c.status === this.status) &&
+      (!q || `${c.claimReference} ${this.customerName(c.customerId)} ${this.policyNumber(c.policyId)}`
+        .toLowerCase().includes(q)));
+  }
+
+  /** Seul un contrat actif peut faire l'objet d'un sinistre. */
+  private buildPolicyOptions(): void {
+    this.policyOptions = this.policies.filter(p => p.status === 'ACTIVE').map(p => ({
+      value: p, label: p.policyNumber,
+      hint: `${this.customerName(p.customerId)} · ${CLAIM_TYPE_LABELS[p.insuranceType]}`
+    }));
+  }
+
+  customerName(id: number): string {
+    const c = this.customers.find(x => x.id === id);
+    return c ? `${c.firstName} ${c.lastName}` : `Client #${id}`;
+  }
+
+  /** Étapes affichées en haut de la fiche. */
+  stepsOf(c: Claim): string[] {
+    const decision = c.status === 'APPROVED' ? 'Approuvé' : c.status === 'REJECTED' ? 'Rejeté' : 'Décision';
+    return ['Déclaré', 'En examen', decision, 'Clôturé'];
+  }
+
+  policyNumber(id: number): string {
+    return this.policies.find(p => p.id === id)?.policyNumber ?? `Contrat #${id}`;
+  }
+
+  openCreate(): void {
+    this.loadPolicies();
+    this.form = this.emptyForm();
+    this.formError = ''; this.success = '';
+    this.showForm = true;
+  }
+
+  get incidentDateError(): string {
+    const { policy, incidentDate } = this.form;
+    if (!incidentDate) { return ''; }
+    if (incidentDate > today()) { return "La date de l'incident ne peut pas être dans le futur."; }
+    if (policy && (incidentDate < policy.startDate || incidentDate > policy.endDate)) {
+      return "Le contrat ne couvre pas la date de l'incident.";
+    }
+    return '';
+  }
+
+  save(f: NgForm): void {
+    this.formError = '';
+    const { policy, claimedAmount, incidentDate, description } = this.form;
+    if (f.invalid || this.incidentDateError || !policy || claimedAmount === null) {
+      f.control.markAllAsTouched();
+      this.formError = 'Corrigez les champs indiqués en rouge.';
+      return;
+    }
+    this.saving = true;
+    // Le client et le type viennent du contrat : aucun risque d'incohérence de saisie.
+    this.service.create({
+      policyId: policy.id, customerId: policy.customerId, claimType: policy.insuranceType,
+      description: description.trim(), claimedAmount, incidentDate
+    }).subscribe({
+      next: c => {
+        this.saving = false;
+        this.showForm = false;
+        this.selected = c;
+        this.success = `Sinistre ${c.claimReference} déclaré.`;
+        this.load();
+      },
+      error: (err: HttpErrorResponse) => { this.saving = false; this.formError = this.messageOf(err); }
+    });
+  }
+
+  async changeStatus(c: Claim, status: ClaimStatus): Promise<void> {
+    if (status === 'APPROVED' && !await this.confirm.ask({
+      title: 'Approuver ce sinistre ?',
+      message: `Le dossier ${c.claimReference} sera transmis au service Paiements pour indemnisation.`,
+      action: 'Approuver'
+    })) { return; }
+    if (status === 'REJECTED' && !await this.confirm.ask({
+      title: 'Rejeter ce sinistre ?',
+      message: `Le dossier ${c.claimReference} ne donnera lieu à aucune indemnisation.`,
+      action: 'Rejeter', danger: true
+    })) { return; }
+    this.error = ''; this.success = '';
+    this.service.updateStatus(c.id, status).subscribe({
+      next: updated => {
+        this.selected = updated;
+        this.success = `Sinistre ${updated.claimReference} : statut « ${this.statusLabels[updated.status]} ».`;
+        this.load();
+      },
+      error: err => this.error = this.messageOf(err)
+    });
+  }
+
+  private emptyForm(): ClaimForm {
+    return { policy: null, description: '', claimedAmount: null, incidentDate: '' };
+  }
+
+  private messageOf(err: HttpErrorResponse): string { return errorMessage(err, 'claims-center'); }
+}
