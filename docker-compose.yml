@@ -188,6 +188,19 @@ services:
     restart: unless-stopped
     networks: [insurbridge-net]
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    container_name: insurbridge-keycloak
+    command: start-dev --http-port=8099
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports: [ "8099:8099" ]
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    restart: unless-stopped
+    networks: [ insurbridge-net ]
+
   frontend:
     build: ./Frontend
     image: zeineb777/insurbridge-frontend:latest
@@ -201,6 +214,7 @@ services:
 volumes:
   mysql_data:
   mongo_data:
+  keycloak_data:
 
 networks:
   insurbridge-net:
