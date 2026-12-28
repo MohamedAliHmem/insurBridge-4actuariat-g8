@@ -9,3 +9,4 @@ python-dotenv
 py-eureka-client
 pytest
 httpx
+mongomock

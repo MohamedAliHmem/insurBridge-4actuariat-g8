@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 import py_eureka_client.eureka_client as eureka_client
 
+from app.api.risk_routes import router as risk_router
 from app.core.config import settings
 from app.database.mongodb import (
     connect_to_mongodb,
@@ -52,6 +53,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+app.include_router(risk_router)
 
 
 @app.get("/")
