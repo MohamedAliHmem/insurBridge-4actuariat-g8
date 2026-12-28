@@ -1,0 +1,19 @@
+<button type="button" class="select-button" role="combobox" aria-haspopup="listbox"
+        [attr.aria-expanded]="open" [attr.aria-controls]="id" [attr.aria-label]="label ? label + ' : ' + (selected?.label ?? placeholder) : null"
+        [attr.aria-activedescendant]="open ? id + '-' + activeIndex : null"
+        [disabled]="disabled" [class.open]="open" (click)="toggle()" (keydown)="onKey($event)">
+  <span class="select-value" [class.placeholder]="!selected">{{ selected?.label ?? placeholder }}</span>
+  <app-icon name="down"/>
+</button>
+@if (open) {
+  <!-- preventDefault : sans lui, le <label> autour rouvrirait la liste après le choix -->
+  <ul class="select-panel" role="listbox" [id]="id" [style]="panel" (click)="$event.preventDefault()">
+    @for (o of options; track $index) {
+      <li role="option" [id]="id + '-' + $index" [class.highlighted]="$index === activeIndex"
+          [attr.aria-selected]="o.value === value" (mouseenter)="activeIndex = $index" (click)="$event.preventDefault(); choose(o)">
+        <span>{{ o.label }}@if (o.hint) { <small>{{ o.hint }}</small> }</span>
+        @if (o.value === value) { <app-icon name="check"/> }
+      </li>
+    } @empty { <li class="select-empty">{{ emptyText }}</li> }
+  </ul>
+}

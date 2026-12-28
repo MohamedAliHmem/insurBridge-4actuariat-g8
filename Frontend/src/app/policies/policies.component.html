@@ -1,0 +1,115 @@
+<main class="container">
+  <section class="welcome">
+    <div><h1>Contrats</h1><p class="subtitle">Créez les contrats d'assurance et suivez leur cycle de vie.</p></div>
+    <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Nouveau contrat</button>
+  </section>
+
+  <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
+
+  <section class="panel">
+    <div class="toolbar">
+      <app-tabs [tabs]="tabs" [(value)]="status"></app-tabs>
+      <label class="search"><app-icon name="search"/><input [(ngModel)]="search" aria-label="Numéro de contrat ou client" placeholder="Numéro ou client"></label>
+      <app-select class="toolbar-select" label="Type d'assurance" [options]="typeFilterOptions" [(ngModel)]="type"></app-select>
+      <button class="icon-button bordered" type="button" aria-label="Actualiser" title="Actualiser" (click)="load()"><app-icon name="refresh"/></button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Contrat</th><th>Client</th><th>Type</th><th>Période</th><th>Prime annuelle</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          @for (p of filtered; track p.id) {
+            <tr class="click-row" (click)="selected = p">
+              <td><strong class="reference">{{ p.policyNumber }}</strong><small class="muted">#{{ p.id }}</small></td>
+              <td>{{ customerName(p.customerId) }}</td><td>{{ typeLabels[p.insuranceType] }}</td>
+              <td>{{ p.startDate | date:'dd/MM/yyyy' }} → {{ p.endDate | date:'dd/MM/yyyy' }}</td>
+              <td class="amount">{{ p.premiumAmount | currency:'TND':'symbol':'1.2-2' }}</td>
+              <td><span class="status" [class]="p.status.toLowerCase()">{{ statusLabels[p.status] }}</span></td>
+              <td><button class="row-button" type="button" aria-label="Ouvrir la fiche" (click)="$event.stopPropagation(); selected = p"><app-icon name="right"/></button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="empty">{{ loading ? 'Chargement...' : 'Aucun contrat trouvé.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (selected; as p) {
+    <section class="panel detail-panel">
+      <div class="panel-heading">
+        <div><h2>{{ p.policyNumber }} <span class="status" [class]="p.status.toLowerCase()">{{ statusLabels[p.status] }}</span></h2></div>
+        <button class="close-button" type="button" aria-label="Fermer la fiche" (click)="selected = null"><app-icon name="close"/></button>
+      </div>
+      <app-steps [steps]="stepsOf(p)" [current]="p.status === 'DRAFT' ? 0 : p.status === 'ACTIVE' || p.status === 'SUSPENDED' ? 1 : 2" [stopped]="p.status === 'CANCELLED'"></app-steps>
+      <div class="detail-grid">
+        <div><small>Client</small><strong>{{ customerName(p.customerId) }}</strong></div>
+        <div><small>Type</small><strong>{{ typeLabels[p.insuranceType] }}</strong></div>
+        <div><small>Début</small><strong>{{ p.startDate | date:'dd/MM/yyyy' }}</strong></div>
+        <div><small>Fin</small><strong>{{ p.endDate | date:'dd/MM/yyyy' }}</strong></div>
+        <div><small>Prime annuelle</small><strong>{{ p.premiumAmount | currency:'TND':'symbol':'1.2-2' }}</strong></div>
+        <div><small>Paiement</small><strong>{{ frequencyLabels[p.paymentFrequency] }}</strong></div>
+        <div><small>Plafond de couverture</small><strong>{{ p.coverageAmount | currency:'TND':'symbol':'1.2-2' }}</strong></div>
+        <div><small>Franchise</small><strong>{{ p.deductible | currency:'TND':'symbol':'1.2-2' }}</strong></div>
+        <div><small>Objet assuré</small><strong>{{ p.insuredItem?.description || '—' }}</strong></div>
+        <div><small>Référence de l'objet</small><strong>{{ p.insuredItem?.reference || '—' }}</strong></div>
+        <div><small>Valeur estimée</small><strong>{{ p.insuredItem?.estimatedValue == null ? '—' : (p.insuredItem?.estimatedValue | currency:'TND':'symbol':'1.2-2') }}</strong></div>
+      </div>
+      @if (canEdit(p)) {
+        <div class="status-actions">
+          <button class="primary small" type="button" (click)="openEdit(p)">Modifier</button>
+          @for (t of transitions[p.status]; track t.status) {
+            <button class="small" [class]="t.status === 'CANCELLED' ? 'danger' : 'secondary'" type="button" (click)="changeStatus(p, t.status)">{{ t.label }}</button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (showForm) {
+    <div class="modal-backdrop">
+      <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="policy-form-title">
+        <div class="panel-heading">
+          <h2 id="policy-form-title">{{ editingId === null ? 'Nouveau contrat' : 'Modifier le contrat' }}</h2>
+          <button class="close-button" type="button" aria-label="Fermer" (click)="showForm = false"><app-icon name="close"/></button>
+        </div>
+        <form class="form-grid" #f="ngForm" (ngSubmit)="save(f)" (input)="formError = ''" novalidate>
+          <h3>Contrat</h3>
+          <label>Numéro de contrat<span class="locked"><input name="policyNumber" [value]="policyNumber" readonly placeholder="Attribué à l'enregistrement"><app-icon name="lock"/></span>
+            <small>Attribué par le système</small></label>
+          @if (editingId === null) {
+            <label>Client *<app-select name="customerId" #customer="ngModel" [(ngModel)]="form.customerId" [options]="customerOptions" placeholder="Choisir un client actif" emptyText="Aucun client actif" required></app-select>
+              <app-field-error [control]="customer"></app-field-error></label>
+          } @else {
+            <label>Client<span class="locked"><input name="customerLabel" [value]="customerName(form.customerId)" readonly><app-icon name="lock"/></span></label>
+          }
+          <label>Type d'assurance *<app-select name="insuranceType" [(ngModel)]="form.insuranceType" (ngModelChange)="loadNextNumber()" [options]="typeOptions"></app-select></label>
+          <label>Fréquence de paiement *<app-select name="paymentFrequency" [(ngModel)]="form.paymentFrequency" [options]="frequencyOptions"></app-select></label>
+          <label>Date de début *<app-date name="startDate" #startDate="ngModel" [ngModel]="form.startDate" (ngModelChange)="onStartDateChange($event)" required></app-date>
+            <app-field-error [control]="startDate"></app-field-error></label>
+          <label>Date de fin *<app-date name="endDate" #endDate="ngModel" [(ngModel)]="form.endDate" required></app-date>
+            <app-field-error [control]="endDate" [extra]="endDateError"></app-field-error></label>
+          <h3>Objet assuré</h3>
+          <label class="wide">Description *<input name="itemDescription" #item="ngModel" [(ngModel)]="form.insuredItem.description" required pattern=".*\S.*" maxlength="255" [placeholder]="itemHints[form.insuranceType].description">
+            <app-field-error [control]="item" format="Ce champ est obligatoire."></app-field-error></label>
+          <label>{{ itemHints[form.insuranceType].reference }}{{ form.insuranceType === 'AUTO' ? ' *' : '' }}<input name="itemReference" #reference="ngModel" [(ngModel)]="form.insuredItem.reference" [required]="form.insuranceType === 'AUTO'" pattern=".*\S.*" maxlength="255" [placeholder]="itemHints[form.insuranceType].referenceExample">
+            <app-field-error [control]="reference" format="Ce champ ne peut pas contenir que des espaces."></app-field-error></label>
+          <label>Valeur de l'objet (TND){{ valueRequired ? ' *' : '' }}<input type="number" name="estimatedValue" #itemValue="ngModel" [(ngModel)]="form.insuredItem.estimatedValue" [required]="valueRequired" min="0.01" step="0.01">
+            <app-field-error [control]="itemValue"></app-field-error></label>
+          <h3>Montants</h3>
+          <label>Prime annuelle (TND) *<input type="number" name="premiumAmount" #premium="ngModel" [(ngModel)]="form.premiumAmount" required min="0.01" step="0.01">
+            <app-field-error [control]="premium" [extra]="premiumError"></app-field-error></label>
+          <label>Plafond de couverture (TND) *<input type="number" name="coverageAmount" #coverage="ngModel" [(ngModel)]="form.coverageAmount" required min="0.01" step="0.01">
+            <app-field-error [control]="coverage"></app-field-error></label>
+          <label>Franchise (TND) *<input type="number" name="deductible" #deductible="ngModel" [(ngModel)]="form.deductible" required min="0" step="0.01">
+            <app-field-error [control]="deductible" [extra]="deductibleError"></app-field-error></label>
+          @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+          <div class="modal-actions">
+            <button type="button" class="secondary" (click)="showForm = false">Annuler</button>
+            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Enregistrement...' : 'Enregistrer' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</main>
