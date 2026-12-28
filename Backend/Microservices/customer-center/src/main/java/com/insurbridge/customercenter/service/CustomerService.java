@@ -9,11 +9,15 @@ import com.insurbridge.customercenter.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
 @Transactional
 public class CustomerService {
+
+    private static final int MIN_AGE = 18;
+    private static final int MAX_AGE = 120;
 
     private final CustomerRepository repository;
 
@@ -23,6 +27,7 @@ public class CustomerService {
 
     // POST /api/customers
     public Customer createCustomer(CustomerRequest request) {
+        validateAge(request.birthDate());
         if (repository.existsByNationalId(request.nationalId())) {
             throw new CustomerConflictException("Ce numéro d'identité nationale existe déjà.");
         }
@@ -52,6 +57,7 @@ public class CustomerService {
 
     // PUT /api/customers/{id}
     public Customer updateCustomer(Long id, CustomerRequest request) {
+        validateAge(request.birthDate());
         Customer customer = getCustomerById(id);
 
         if (repository.existsByNationalIdAndIdNot(request.nationalId(), id)) {
@@ -77,8 +83,19 @@ public class CustomerService {
         return repository.save(customer);
     }
 
+    /** Seule une personne majeure peut souscrire un contrat. */
+    private void validateAge(LocalDate birthDate) {
+        LocalDate today = LocalDate.now();
+        if (birthDate.isAfter(today.minusYears(MIN_AGE))) {
+            throw new IllegalArgumentException("Le client doit avoir au moins " + MIN_AGE + " ans.");
+        }
+        if (birthDate.isBefore(today.minusYears(MAX_AGE))) {
+            throw new IllegalArgumentException("La date de naissance est trop ancienne.");
+        }
+    }
+
     private void copyRequestToCustomer(CustomerRequest request, Customer customer) {
-        customer.setNationalId(request.nationalId().trim());
+        customer.setNationalId(request.nationalId().trim().toUpperCase());
         customer.setFirstName(request.firstName().trim());
         customer.setLastName(request.lastName().trim());
         customer.setEmail(request.email().trim().toLowerCase());
