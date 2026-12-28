@@ -8,10 +8,13 @@ import tn.insurebridge.ms2_policy.repository.PolicyRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;import tn.insurebridge.ms2_policy.client.CustomerClient;
+import java.util.List;
+import tn.insurebridge.ms2_policy.client.CustomerClient;
 import tn.insurebridge.ms2_policy.dto.CustomerResponse;
-import feign.FeignException;import tn.insurebridge.ms2_policy.dto.PolicyResponse;
+import feign.FeignException;
+import tn.insurebridge.ms2_policy.dto.PolicyResponse;
 
 @Service
 @Transactional
@@ -33,21 +36,22 @@ public class PolicyService {
         // 1. Verify customer through MS1
         validateCustomer(request.customerId());
 
-        // 2. Validate policy dates
-        validateDates(request.startDate(), request.endDate());
-
-        // 3. Check duplicate policy number
-        if (repository.existsByPolicyNumber(request.policyNumber())) {
-            throw new PolicyConflictException(
-                    "Policy number already exists."
+        // 2. Validate dates, amounts and insured item
+        validateRequest(request);
+        if (request.endDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException(
+                    "Impossible de créer un contrat déjà terminé."
             );
         }
 
-        // 4. Create policy
+        // 3. Create policy
         Policy policy = new Policy();
         copyRequestToPolicy(request, policy);
-
+        policy.setCustomerId(request.customerId());
         policy.setStatus(PolicyStatus.DRAFT);
+
+        // 4. Le numéro envoyé par le front est ignoré : il est toujours recalculé ici
+        policy.setPolicyNumber(generatePolicyNumber(request.insuranceType()));
 
         // 5. Save policy
         return repository.save(policy);
@@ -83,17 +87,18 @@ public class PolicyService {
 
     public Policy updatePolicy(Long id, PolicyRequest request) {
 
-        validateDates(request.startDate(), request.endDate());
+        validateRequest(request);
 
         Policy policy = getPolicyById(id);
 
-        if (!policy.getPolicyNumber().equals(request.policyNumber())
-                && repository.existsByPolicyNumber(request.policyNumber())) {
-            throw new PolicyConflictException(
-                    "Policy number already exists."
+        if (policy.getStatus() == PolicyStatus.EXPIRED
+                || policy.getStatus() == PolicyStatus.CANCELLED) {
+            throw new IllegalStateException(
+                    "Un contrat expiré ou annulé ne peut plus être modifié."
             );
         }
 
+        // Le numéro et le client d'un contrat ne changent jamais
         copyRequestToPolicy(request, policy);
 
         return repository.save(policy);
@@ -104,7 +109,14 @@ public class PolicyService {
         Policy policy = getPolicyById(id);
 
         switch (newStatus) {
-            case ACTIVE -> policy.activate();
+            case ACTIVE -> {
+                if (policy.getEndDate().isBefore(LocalDate.now())) {
+                    throw new IllegalStateException(
+                            "Impossible d'activer un contrat dont la date de fin est dépassée."
+                    );
+                }
+                policy.activate();
+            }
             case SUSPENDED -> policy.suspend();
             case CANCELLED -> policy.cancel();
             case EXPIRED -> {
@@ -132,8 +144,6 @@ public class PolicyService {
     private void copyRequestToPolicy(
             PolicyRequest request, Policy policy) {
 
-        policy.setPolicyNumber(request.policyNumber());
-        policy.setCustomerId(request.customerId());
         policy.setInsuranceType(request.insuranceType());
         policy.setInsuredItem(request.insuredItem());
         policy.setStartDate(request.startDate());
@@ -144,12 +154,78 @@ public class PolicyService {
         policy.setDeductible(request.deductible());
     }
 
-    private void validateDates(LocalDate start, LocalDate end) {
-        if (start == null || end == null || end.isBefore(start)) {
+    /** Numéro que recevrait un contrat créé maintenant : affiché dans le formulaire. */
+    @Transactional(readOnly = true)
+    public String getNextPolicyNumber(InsuranceType type) {
+        return generatePolicyNumber(type);
+    }
+
+    /**
+     * Exemple : AUTO-2026-00012 (type, année, puis plus grand numéro existant + 1).
+     * La contrainte UNIQUE de la base reste la garantie finale : si deux agents
+     * enregistrent au même instant, le second reçoit une erreur 409 et réessaie.
+     */
+    private String generatePolicyNumber(InsuranceType type) {
+        String prefix = type + "-" + LocalDate.now().getYear() + "-";
+
+        long last = repository.findByPolicyNumberStartingWith(prefix)
+                .stream()
+                .map(policy -> policy.getPolicyNumber().substring(prefix.length()))
+                .filter(suffix -> suffix.matches("\\d{1,9}"))
+                .mapToLong(Long::parseLong)
+                .max()
+                .orElse(0);
+
+        return prefix + "%05d".formatted(last + 1);
+    }
+
+    /** Règles qui comparent plusieurs champs entre eux. */
+    private void validateRequest(PolicyRequest request) {
+
+        if (!request.endDate().isAfter(request.startDate())) {
             throw new IllegalArgumentException(
-                    "The end date must be equal to or after the start date."
+                    "La date de fin doit être postérieure à la date de début."
             );
         }
+
+        if (request.deductible().compareTo(request.coverageAmount()) >= 0) {
+            throw new IllegalArgumentException(
+                    "La franchise doit être inférieure au plafond de couverture."
+            );
+        }
+
+        if (request.premiumAmount().compareTo(request.coverageAmount()) >= 0) {
+            throw new IllegalArgumentException(
+                    "La prime annuelle doit être inférieure au plafond de couverture."
+            );
+        }
+
+        InsuredItem item = request.insuredItem();
+        InsuranceType type = request.insuranceType();
+        BigDecimal value = item.getEstimatedValue();
+
+        if (isBlank(item.getDescription())) {
+            throw new IllegalArgumentException(
+                    "La description de l'objet assuré est obligatoire."
+            );
+        }
+
+        if (type == InsuranceType.AUTO && isBlank(item.getReference())) {
+            throw new IllegalArgumentException(
+                    "L'immatriculation est obligatoire pour une assurance auto."
+            );
+        }
+
+        boolean valueRequired = type == InsuranceType.AUTO || type == InsuranceType.HOME;
+        if ((valueRequired && value == null) || (value != null && value.signum() <= 0)) {
+            throw new IllegalArgumentException(
+                    "La valeur estimée de l'objet doit être supérieure à 0."
+            );
+        }
+    }
+
+    private boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 
     private void validateCustomer(Long customerId) {
@@ -161,12 +237,12 @@ public class PolicyService {
 
         } catch (FeignException.NotFound ex) {
             throw new IllegalArgumentException(
-                    "Customer does not exist with ID: " + customerId
+                    "Aucun client avec l'ID : " + customerId
             );
 
         } catch (FeignException ex) {
             throw new CustomerServiceUnavailableException(
-                    "Customer service is temporarily unavailable."
+                    "Le service Clients est temporairement indisponible."
             );
         }
 
@@ -179,7 +255,7 @@ public class PolicyService {
 
         if (!"ACTIVE".equalsIgnoreCase(customer.status())) {
             throw new IllegalArgumentException(
-                    "Cannot create a policy for an inactive customer."
+                    "Impossible de créer un contrat pour un client inactif."
             );
         }
     }

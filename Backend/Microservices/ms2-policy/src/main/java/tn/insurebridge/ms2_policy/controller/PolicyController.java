@@ -1,6 +1,7 @@
 
 package tn.insurebridge.ms2_policy.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -8,10 +9,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import tn.insurebridge.ms2_policy.dto.*;
+import tn.insurebridge.ms2_policy.entity.InsuranceType;
 import tn.insurebridge.ms2_policy.service.PolicyService;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/policies")
@@ -30,7 +33,7 @@ public class PolicyController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PolicyResponse createPolicy(
-            @RequestBody PolicyRequest request) {
+            @Valid @RequestBody PolicyRequest request) {
 
         return PolicyResponse.fromEntity(
                 service.createPolicy(request)
@@ -49,6 +52,12 @@ public class PolicyController {
         return ResponseEntity.ok()
                 .header("X-Service-Instance", serverPort)
                 .body(policies);
+    }
+
+    // NEXT POLICY NUMBER (affiché dans le formulaire avant l'enregistrement)
+    @GetMapping("/next-number")
+    public Map<String, String> getNextPolicyNumber(@RequestParam("type") InsuranceType type) {
+        return Map.of("policyNumber", service.getNextPolicyNumber(type));
     }
 
     // GET POLICY BY ID
@@ -73,7 +82,7 @@ public class PolicyController {
     @PutMapping("/{id}")
     public PolicyResponse updatePolicy(
             @PathVariable Long id,
-            @RequestBody PolicyRequest request) {
+            @Valid @RequestBody PolicyRequest request) {
 
         return PolicyResponse.fromEntity(
                 service.updatePolicy(id, request)
@@ -84,7 +93,7 @@ public class PolicyController {
     @PatchMapping("/{id}/status")
     public PolicyResponse updateStatus(
             @PathVariable Long id,
-            @RequestBody PolicyStatusRequest request) {
+            @Valid @RequestBody PolicyStatusRequest request) {
 
         return PolicyResponse.fromEntity(
                 service.updateStatus(id, request.status())
