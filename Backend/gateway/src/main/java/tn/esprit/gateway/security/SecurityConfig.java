@@ -78,6 +78,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/claims/*/status").hasRole(GESTIONNAIRE)
                         .requestMatchers(HttpMethod.GET, "/api/claims/**").hasAnyRole(AGENT, GESTIONNAIRE, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/claims/**").hasRole(AGENT)
+                        .requestMatchers(HttpMethod.PUT, "/api/claims/*").hasRole(AGENT)
+                        .requestMatchers(HttpMethod.DELETE, "/api/claims/*").hasRole(AGENT)
 
                         // MS4 Payments
                         .requestMatchers("/api/payments/**").hasAnyRole(AGENT, ADMIN)
