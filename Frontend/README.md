@@ -9,6 +9,8 @@ Une seule application Angular, une page par microservice :
 
 Pour ajouter une page : créer un dossier dans `src/app/`, puis une ligne dans `app.routes.ts` et une ligne dans `pages` (`app.component.ts`).
 
+Connexion : `src/app/auth/`. Les droits par rôle sont dans `permissions.ts` et doivent rester identiques à `SecurityConfig.java` (Gateway).
+
 Composants communs, dans `src/app/shared/` : `app-select` (liste déroulante), `app-date` (calendrier), `app-field-error` (message sous un champ), `app-tabs` (filtre par statut), `app-steps` (étapes d'un dossier), `ConfirmService` (fenêtre de confirmation).
 
 ## Développement local

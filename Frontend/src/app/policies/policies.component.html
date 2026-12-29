@@ -1,7 +1,9 @@
 <main class="container">
   <section class="welcome">
     <div><h1>Contrats</h1><p class="subtitle">Créez les contrats d'assurance et suivez leur cycle de vie.</p></div>
-    <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Nouveau contrat</button>
+    @if (auth.can('policies.write')) {
+      <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Nouveau contrat</button>
+    }
   </section>
 
   <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
@@ -55,7 +57,7 @@
         <div><small>Référence de l'objet</small><strong>{{ p.insuredItem?.reference || '—' }}</strong></div>
         <div><small>Valeur estimée</small><strong>{{ p.insuredItem?.estimatedValue == null ? '—' : (p.insuredItem?.estimatedValue | currency:'TND':'symbol':'1.2-2') }}</strong></div>
       </div>
-      @if (canEdit(p)) {
+      @if (canEdit(p) && auth.can('policies.write')) {
         <div class="status-actions">
           <button class="primary small" type="button" (click)="openEdit(p)">Modifier</button>
           @for (t of transitions[p.status]; track t.status) {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" fill="none" stroke-linecap="round" preserveAspectRatio="xMidYMax slice">
+  <path stroke="#fff" stroke-opacity=".38" stroke-width="3" d="M160 250v-56M220 250v-101M280 250v-127M340 250v-141M400 250v-145M460 250v-141M520 250v-127M580 250v-101M640 250v-56"/>
+  <path stroke="#f2b33d" stroke-width="9" d="M100 250C190 57 610 57 700 250"/>
+  <path stroke="#fff" stroke-width="7" d="M-20 250h840"/>
+  <path stroke="#fff" stroke-opacity=".22" stroke-width="3" d="M40 288h170M270 288h90M430 288h230M120 316h110M320 316h210M600 316h90"/>
+</svg>

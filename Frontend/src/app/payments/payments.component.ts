@@ -2,6 +2,7 @@ import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { AuthService } from '../auth/auth.service';
 import { IconComponent } from '../shared/icon.component';
 import { NoticeComponent } from '../shared/notice.component';
 import { SelectComponent, toOptions } from '../shared/select.component';
@@ -31,7 +32,12 @@ interface PaymentForm {
 })
 export class PaymentsComponent implements OnInit {
   private http = inject(HttpClient);
-  activeTab: 'payments' | 'compensations' = 'payments';
+  private auth = inject(AuthService);
+
+  // Paiements : AGENT et ADMIN. Indemnisations : GESTIONNAIRE et ADMIN.
+  readonly canPayments = this.auth.can('payments');
+  readonly canCompensations = this.auth.can('compensations');
+  activeTab: 'payments' | 'compensations' = this.canPayments ? 'payments' : 'compensations';
   payments: Payment[] = [];
   compensations: Compensation[] = [];
   loading = false;
@@ -55,8 +61,8 @@ export class PaymentsComponent implements OnInit {
   }
 
   loadAll(): void {
-    this.loadPayments();
-    this.loadCompensations();
+    if (this.canPayments) { this.loadPayments(); }
+    if (this.canCompensations) { this.loadCompensations(); }
   }
 
   loadPayments(): void {

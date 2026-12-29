@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { AuthService } from '../auth/auth.service';
 import { Customer } from '../customers/customer.model';
 import { CustomerService } from '../customers/customer.service';
 import { Policy } from '../policies/policy.model';
@@ -43,6 +44,7 @@ export class ClaimsComponent implements OnInit {
   private readonly policyService = inject(PolicyService);
   private readonly customerService = inject(CustomerService);
   private readonly confirm = inject(ConfirmService);
+  readonly auth = inject(AuthService);
 
   readonly statusLabels = CLAIM_STATUS_LABELS;
   readonly typeLabels = CLAIM_TYPE_LABELS;

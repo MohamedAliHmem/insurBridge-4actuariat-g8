@@ -201,6 +201,7 @@ services:
     ports: ["8099:8099"]
     volumes:
       - keycloak_data:/opt/keycloak/data
+      - ./keycloak/themes/insurbridge:/opt/keycloak/themes/insurbridge:ro
     restart: unless-stopped
     networks: [insurbridge-net]
 

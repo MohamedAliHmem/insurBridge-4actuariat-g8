@@ -1,7 +1,9 @@
 <main class="container">
   <section class="welcome">
     <div><h1>Clients</h1><p class="subtitle">Créez, recherchez et mettez à jour les fiches des assurés.</p></div>
-    <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Nouveau client</button>
+    @if (auth.can('customers.write')) {
+      <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Nouveau client</button>
+    }
   </section>
 
   <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
@@ -51,8 +53,10 @@
         <div><small>Ville</small><strong>{{ c.address.postalCode }} {{ c.address.city }}</strong></div>
       </div>
       <div class="status-actions">
-        <button class="primary small" type="button" (click)="openEdit(c)">Modifier</button>
-        @if (c.status === 'ACTIVE') {
+        @if (auth.can('customers.write')) { <button class="primary small" type="button" (click)="openEdit(c)">Modifier</button> }
+        @if (!auth.can('customers.status')) {
+          <!-- Seul l'administrateur active ou désactive un client -->
+        } @else if (c.status === 'ACTIVE') {
           <button class="danger small" type="button" (click)="toggleStatus(c)">Désactiver</button>
         } @else {
           <button class="secondary small" type="button" (click)="toggleStatus(c)">Réactiver</button>
