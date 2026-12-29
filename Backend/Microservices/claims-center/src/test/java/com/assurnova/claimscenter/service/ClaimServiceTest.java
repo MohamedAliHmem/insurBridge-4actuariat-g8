@@ -19,6 +19,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.amqp.AmqpException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -46,7 +47,7 @@ class ClaimServiceTest {
 
     @Test
     void createsSubmittedClaimWhenPolicyIsValid() {
-        when(policyClient.getPolicy(1L)).thenReturn(new PolicyInfo(1L, 4L, "AUTO"));
+        when(policyClient.getPolicy(1L)).thenReturn(policy(4L, "AUTO"));
         when(policyClient.checkValidity(1L, INCIDENT)).thenReturn(true);
         when(repository.save(any(Claim.class))).thenAnswer(call -> call.getArgument(0));
 
@@ -56,6 +57,17 @@ class ClaimServiceTest {
         assertTrue(claim.getClaimReference().startsWith("CLM-"));
         assertNotNull(claim.getSubmissionDate());
         assertEquals(4L, claim.getCustomerId());
+        verify(publisher).publishClaimSubmitted(claim);
+    }
+
+    @Test
+    void keepsClaimWhenRabbitIsDown() {
+        when(policyClient.getPolicy(1L)).thenReturn(policy(4L, "AUTO"));
+        when(policyClient.checkValidity(1L, INCIDENT)).thenReturn(true);
+        when(repository.save(any(Claim.class))).thenAnswer(call -> call.getArgument(0));
+        doThrow(new AmqpException("arrêté")).when(publisher).publishClaimSubmitted(any());
+
+        assertEquals(ClaimStatus.SUBMITTED, service.createClaim(request()).getStatus());
     }
 
     @Test
@@ -66,19 +78,19 @@ class ClaimServiceTest {
 
     @Test
     void rejectsPolicyOfAnotherCustomer() {
-        when(policyClient.getPolicy(1L)).thenReturn(new PolicyInfo(1L, 99L, "AUTO"));
+        when(policyClient.getPolicy(1L)).thenReturn(policy(99L, "AUTO"));
         assertRejected(IllegalArgumentException.class);
     }
 
     @Test
     void rejectsTypeDifferentFromPolicy() {
-        when(policyClient.getPolicy(1L)).thenReturn(new PolicyInfo(1L, 4L, "HOME"));
+        when(policyClient.getPolicy(1L)).thenReturn(policy(4L, "HOME"));
         assertRejected(IllegalArgumentException.class);
     }
 
     @Test
     void rejectsDateNotCovered() {
-        when(policyClient.getPolicy(1L)).thenReturn(new PolicyInfo(1L, 4L, "AUTO"));
+        when(policyClient.getPolicy(1L)).thenReturn(policy(4L, "AUTO"));
         when(policyClient.checkValidity(1L, INCIDENT)).thenReturn(false);
         assertRejected(IllegalArgumentException.class);
     }
@@ -101,6 +113,17 @@ class ClaimServiceTest {
         assertEquals("Nouvelle description", claim.getDescription());
         assertEquals(new BigDecimal("900"), claim.getClaimedAmount());
         verifyNoInteractions(policyClient);
+        // Le montant a changé : ancien score effacé, nouvelle analyse demandée
+        assertNull(claim.getRiskScore());
+        verify(publisher).publishClaimSubmitted(claim);
+    }
+
+    @Test
+    void rejectsUpdateWithIncidentAfterDeclaration() {
+        existing(ClaimStatus.SUBMITTED);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateClaim(10L, update(INCIDENT.plusDays(3))));
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -147,11 +170,42 @@ class ClaimServiceTest {
     void allowsNormalWorkflow(ClaimStatus from, ClaimStatus to) {
         Claim claim = existing(from);
         when(repository.save(claim)).thenReturn(claim);
+        boolean approval = to == ClaimStatus.APPROVED;
+        PolicyInfo policy = policy(4L, "AUTO");
+        if (approval) {
+            when(policyClient.getPolicy(1L)).thenReturn(policy);
+        }
 
-        assertEquals(to, service.updateStatus(10L, to).getStatus());
+        service.updateStatus(10L, to, approval ? new BigDecimal("700") : null, "gestionnaire1");
 
+        assertEquals(to, claim.getStatus());
+        boolean decision = approval || to == ClaimStatus.REJECTED;
+        assertEquals(decision ? "gestionnaire1" : null, claim.getDecidedBy());
+        assertEquals(approval ? new BigDecimal("700") : null, claim.getApprovedAmount());
         // MS4 n'est prévenu que pour une approbation
-        verify(publisher, times(to == ClaimStatus.APPROVED ? 1 : 0)).publishClaimApproved(claim);
+        verify(publisher, times(approval ? 1 : 0)).publishClaimApproved(claim, policy);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"APPROVED,", "APPROVED, 0", "APPROVED, -5", "APPROVED, 800.01", "REJECTED, 100"})
+    void rejectsInvalidApprovedAmount(ClaimStatus to, BigDecimal amount) {
+        Claim claim = existing(ClaimStatus.UNDER_REVIEW);
+
+        assertThrows(IllegalArgumentException.class, () -> service.updateStatus(10L, to, amount, "g"));
+
+        assertEquals(ClaimStatus.UNDER_REVIEW, claim.getStatus());
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void doesNotApproveWhenPolicyServiceIsDown() {
+        existing(ClaimStatus.UNDER_REVIEW);
+        when(policyClient.getPolicy(1L)).thenThrow(mock(FeignException.ServiceUnavailable.class));
+
+        assertThrows(ServiceUnavailableException.class,
+                () -> service.updateStatus(10L, ClaimStatus.APPROVED, new BigDecimal("700"), "g"));
+        verify(repository, never()).save(any());
+        verifyNoInteractions(publisher);
     }
 
     @ParameterizedTest
@@ -163,7 +217,7 @@ class ClaimServiceTest {
     void refusesOtherTransitions(ClaimStatus from, ClaimStatus to) {
         Claim claim = existing(from);
 
-        assertThrows(IllegalStateException.class, () -> service.updateStatus(10L, to));
+        assertThrows(IllegalStateException.class, () -> service.updateStatus(10L, to, null, "g"));
 
         assertEquals(from, claim.getStatus());
         verify(repository, never()).save(any());
@@ -177,12 +231,19 @@ class ClaimServiceTest {
         verify(repository, never()).save(any());
     }
 
+    private PolicyInfo policy(Long customerId, String type) {
+        return new PolicyInfo(1L, customerId, type, new BigDecimal("200"), new BigDecimal("10000"));
+    }
+
     private Claim existing(ClaimStatus status) {
         Claim claim = new Claim();
         claim.setId(10L);
         claim.setPolicyId(1L);
         claim.setCustomerId(4L);
+        claim.setClaimedAmount(new BigDecimal("800"));
         claim.setIncidentDate(INCIDENT);
+        claim.setSubmissionDate(INCIDENT.plusDays(2).atStartOfDay());
+        claim.setRiskScore(30);
         claim.setStatus(status);
         when(repository.findById(10L)).thenReturn(Optional.of(claim));
         return claim;
