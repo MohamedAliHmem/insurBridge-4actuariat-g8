@@ -1,3 +1,5 @@
+import { Step } from '../shared/steps.component';
+
 // Copie côté front des types Java de claims-center.
 
 export type ClaimStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'CLOSED';
@@ -45,3 +47,17 @@ export const CLAIM_TRANSITIONS: Record<ClaimStatus, { status: ClaimStatus; label
   REJECTED: [{ status: 'CLOSED', label: 'Clôturer' }],
   CLOSED: []
 };
+
+export const claimStepIndex: Record<ClaimStatus, number> = { SUBMITTED: 0, UNDER_REVIEW: 1, APPROVED: 2, REJECTED: 2, CLOSED: 3 };
+
+/** Étapes affichées dans la fiche d'un sinistre et dans l'espace client. */
+export function claimSteps(status: ClaimStatus): Step[] {
+  const decided = status === 'APPROVED' || status === 'REJECTED';
+  return [
+    { label: 'Déclaré', tone: 'submitted' },
+    { label: 'En examen', tone: 'under_review' },
+    // Une fois le dossier clôturé, MS3 ne dit plus s'il avait été approuvé ou rejeté : l'étape reste neutre.
+    decided ? { label: CLAIM_STATUS_LABELS[status], tone: status.toLowerCase() } : { label: 'Décision', tone: 'closed' },
+    { label: 'Clôturé', tone: 'closed' }
+  ];
+}

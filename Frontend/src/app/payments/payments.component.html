@@ -1,22 +1,22 @@
   <main class="container">
     <section class="welcome">
       <div><h1>Paiements & indemnisations</h1><p class="subtitle">Suivez les transactions et gérez les indemnisations de vos assurés.</p></div>
-      <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Nouveau paiement</button>
+      <button class="primary" type="button" *ngIf="canPayments" (click)="openCreate()"><app-icon name="plus"/>Nouveau paiement</button>
     </section>
 
     <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
 
     <section class="stats">
-      <article class="stat-card"><div><span>Total des paiements</span><strong>{{ totalPayments | currency:'TND':'symbol':'1.2-2' }}</strong><small>{{ payments.length }} transaction(s)</small></div></article>
-      <article class="stat-card"><div><span>Paiements réussis</span><strong>{{ paidPayments }}</strong><small>Statut payé</small></div></article>
-      <article class="stat-card"><div><span>En attente</span><strong>{{ pendingPayments }}</strong><small>À traiter</small></div></article>
-      <article class="stat-card"><div><span>Indemnisations</span><strong>{{ totalCompensations | currency:'TND':'symbol':'1.2-2' }}</strong><small>{{ compensations.length }} dossier(s)</small></div></article>
+      <article class="stat-card" *ngIf="canPayments"><div><span>Total des paiements</span><strong>{{ totalPayments | currency:'TND':'symbol':'1.2-2' }}</strong><small>{{ payments.length }} transaction(s)</small></div></article>
+      <article class="stat-card" *ngIf="canPayments"><div><span>Paiements réussis</span><strong>{{ paidPayments }}</strong><small>Statut payé</small></div></article>
+      <article class="stat-card" *ngIf="canPayments"><div><span>En attente</span><strong>{{ pendingPayments }}</strong><small>À traiter</small></div></article>
+      <article class="stat-card" *ngIf="canCompensations"><div><span>Indemnisations</span><strong>{{ totalCompensations | currency:'TND':'symbol':'1.2-2' }}</strong><small>{{ compensations.length }} dossier(s)</small></div></article>
     </section>
 
     <section class="panel">
       <div class="panel-heading">
         <div><h2>Activité financière</h2><p>Consultez et mettez à jour vos opérations.</p></div>
-        <div class="tabs"><button [class.active]="activeTab==='payments'" (click)="activeTab='payments';closeDetails()">Paiements <b>{{payments.length}}</b></button><button [class.active]="activeTab==='compensations'" (click)="activeTab='compensations';closeDetails()">Indemnisations <b>{{compensations.length}}</b></button></div>
+        <div class="tabs"><button *ngIf="canPayments" [class.active]="activeTab==='payments'" (click)="activeTab='payments';closeDetails()">Paiements <b>{{payments.length}}</b></button><button *ngIf="canCompensations" [class.active]="activeTab==='compensations'" (click)="activeTab='compensations';closeDetails()">Indemnisations <b>{{compensations.length}}</b></button></div>
       </div>
 
       <div class="toolbar">

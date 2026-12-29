@@ -54,11 +54,11 @@ export const FREQUENCY_LABELS: Record<PaymentFrequency, string> = {
 export const POLICY_TRANSITIONS: Record<PolicyStatus, { status: PolicyStatus; label: string }[]> = {
   DRAFT: [{ status: 'ACTIVE', label: 'Activer' }, { status: 'CANCELLED', label: 'Annuler' }],
   ACTIVE: [
-    { status: 'SUSPENDED', label: 'Suspendre' }, { status: 'EXPIRED', label: 'Marquer expiré' },
+    { status: 'SUSPENDED', label: 'Suspendre' }, { status: 'EXPIRED', label: 'Expirer' },
     { status: 'CANCELLED', label: 'Annuler' }
   ],
   SUSPENDED: [
-    { status: 'ACTIVE', label: 'Réactiver' }, { status: 'EXPIRED', label: 'Marquer expiré' },
+    { status: 'ACTIVE', label: 'Réactiver' }, { status: 'EXPIRED', label: 'Expirer' },
     { status: 'CANCELLED', label: 'Annuler' }
   ],
   EXPIRED: [],

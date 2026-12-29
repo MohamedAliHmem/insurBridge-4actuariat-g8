@@ -1,0 +1,348 @@
+/* Page de connexion InsurBridge : une police d’assurance à remplir.
+   Bleu de l’application (#2450b2) et nuances de mauve (#7b52b8, #d8cdf2). */
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/instrument-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F;
+}
+
+:root {
+  --ink: #16233b;
+  --text: #45536b;
+  --muted: #61708a;
+  --blue: #2450b2;
+  --blue-dark: #1b3f90;
+  --field: #c5cfdf;
+  --red: #b0343c;
+}
+body,
+.pf-v5-c-login,
+.pf-v5-c-login button,
+.pf-v5-c-login input,
+.pf-v5-c-title {
+  font-family: "Instrument Sans", system-ui, sans-serif;
+}
+.login-pf body {
+  height: auto;
+  min-height: 100vh;
+}
+.pf-v5-c-login {
+  display: block;
+  min-height: 100vh;
+  padding: 0;
+}
+.pf-v5-c-login__header {
+  margin: 0;
+  padding: 0;
+}
+#kc-header-wrapper {
+  margin: 0;
+  height: auto;
+  max-width: none;
+  width: auto;
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+}
+#kc-header-wrapper strong {
+  font-weight: 650;
+}
+.pf-v5-c-login__main {
+  box-shadow: none;
+  margin: 0;
+}
+.pf-v5-c-login__main > .pf-v5-c-login__main-footer {
+  display: none;
+}
+div.pf-v5-c-login__main-header {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.pf-v5-c-login__main-body {
+  padding: 0;
+}
+.pf-v5-c-login__main-header .pf-v5-c-title {
+  margin: 0;
+  color: var(--ink);
+}
+.pf-v5-c-form {
+  --pf-v5-c-form--GridGap: 18px;
+}
+/* ===== Champs ===== */
+.pf-v5-c-form__label-text {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.pf-v5-c-form-control {
+  height: 46px;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--field);
+}
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  display: none;
+}
+.pf-v5-c-form-control > input {
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 16px;
+}
+.pf-v5-c-form-control:hover {
+  box-shadow: inset 0 0 0 1px #9fadc4;
+}
+.pf-v5-c-form-control:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--blue),
+    0 0 0 3px #2450b22e;
+}
+.pf-v5-c-form-control > input:focus {
+  outline: 0;
+}
+.pf-v5-c-form-control.pf-m-error {
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+.pf-v5-c-form-control.pf-m-error .pf-v5-c-form-control__utilities {
+  display: none;
+}
+input:-webkit-autofill {
+  box-shadow: 0 0 0 40px #fff inset;
+  -webkit-text-fill-color: var(--ink);
+}
+
+/* L'œil du mot de passe se place dans le champ */
+.pf-v5-c-input-group {
+  position: relative;
+}
+.pf-v5-c-input-group .pf-v5-c-form-control > input {
+  padding-right: 52px;
+}
+.pf-v5-c-input-group__item:not(.pf-m-fill) {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::before,
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+  display: none;
+}
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover {
+  background: #e8eefb;
+  color: var(--blue);
+}
+
+/* ===== Boutons, liens, messages ===== */
+.pf-v5-c-button.pf-m-primary,
+.pf-v5-c-button.pf-m-secondary {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.pf-v5-c-button.pf-m-primary {
+  background: var(--blue);
+  color: #fff;
+}
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--blue-dark);
+}
+.pf-v5-c-button.pf-m-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: var(--ink);
+}
+.pf-v5-c-button.pf-m-secondary::after {
+  border-color: var(--field);
+  border-radius: 9px;
+}
+.pf-v5-c-login a:not(.pf-v5-c-button) {
+  color: var(--blue);
+  font-weight: 600;
+}
+.pf-v5-c-login :is(button, a):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.pf-v5-c-login__main {
+  color: var(--text);
+}
+.pf-v5-c-helper-text__item-text.pf-m-error,
+.kc-feedback-text.pf-m-error {
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 500;
+}
+.pf-v5-c-alert {
+  border: 0;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+.login-pf body {
+  background: #3c3a92 url(../img/bg.svg) center/cover no-repeat fixed;
+}
+.pf-v5-c-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+}
+.pf-v5-c-login__container {
+  position: relative;
+  display: block;
+  width: min(560px, 100%);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 34px 70px #17123f8c;
+}
+.pf-v5-c-login__container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #d8cdf2;
+  border-radius: 6px;
+  transform: rotate(-2.6deg) translate(-8px, 6px);
+  box-shadow: 0 20px 40px #17123f55;
+}
+.pf-v5-c-login__header {
+  display: block;
+  padding: 36px 48px 26px;
+}
+#kc-header-wrapper {
+  color: var(--ink) !important;
+}
+#kc-header-wrapper strong {
+  display: block;
+  font-size: 40px;
+  letter-spacing: -1.4px;
+  line-height: 1.05;
+  color: #2450b2;
+}
+#kc-header-wrapper p {
+  margin: 6px 0 0;
+  font-size: 16px;
+  color: #61708a;
+}
+#kc-header-wrapper::after {
+  content: "";
+  display: block;
+  height: 46px;
+  margin: 20px 0 0;
+  background: url(../img/band.svg) center/100% 100%;
+}
+.pf-v5-c-login__main {
+  position: relative;
+  max-width: none;
+  padding: 0 48px 44px;
+  background: none;
+}
+.pf-v5-c-login__container {
+  grid-template: none;
+}
+.pf-v5-c-login__main-header .pf-v5-c-title {
+  padding-bottom: 20px;
+  font-size: 23px;
+  font-weight: 650;
+}
+.pf-v5-c-form-control {
+  height: 42px;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 1.5px #16233b !important;
+}
+.pf-v5-c-form-control:focus-within {
+  box-shadow: 0 3px #7b52b8 !important;
+}
+.pf-v5-c-form-control.pf-m-error {
+  box-shadow: 0 3px var(--red) !important;
+}
+.pf-v5-c-form-control > input {
+  height: 42px;
+  padding: 0 2px;
+  font-size: 19px;
+  font-weight: 500;
+}
+input:-webkit-autofill {
+  box-shadow: 0 0 0 40px #fff inset;
+}
+.pf-v5-c-button.pf-m-primary.pf-m-block {
+  width: auto;
+  padding: 0 30px;
+  border-radius: 9px;
+  background: #2450b2;
+}
+.pf-v5-c-button.pf-m-primary:hover {
+  background: #1b3f90;
+}
+.pf-v5-c-login__main::after {
+  content: "";
+  position: absolute;
+  right: 34px;
+  bottom: 20px;
+  width: 128px;
+  height: 128px;
+  background: url(../img/stamp.svg) center/contain no-repeat;
+  transform: rotate(-14deg);
+  opacity: 0.85;
+  pointer-events: none;
+  animation: stamp 0.5s 0.25s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+@keyframes stamp {
+  from {
+    transform: rotate(-30deg) scale(1.9);
+    opacity: 0;
+  }
+}
+.pf-v5-c-form {
+  padding-bottom: 34px;
+}
+@media (max-width: 520px) {
+  .pf-v5-c-login__header {
+    padding: 28px 26px 22px;
+  }
+  .pf-v5-c-login__main {
+    padding: 0 26px 36px;
+  }
+  .pf-v5-c-login__main::after {
+    width: 100px;
+    height: 100px;
+    right: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-v5-c-login__main::after {
+    animation: none;
+  }
+}
