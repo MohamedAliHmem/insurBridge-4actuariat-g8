@@ -18,7 +18,7 @@ import { SelectComponent, SelectOption } from '../shared/select.component';
 import { StepsComponent } from '../shared/steps.component';
 import { Tab, TabsComponent, statusTabs } from '../shared/tabs.component';
 import {
-  CLAIM_STATUS_LABELS, CLAIM_TRANSITIONS, CLAIM_TYPE_LABELS, Claim, ClaimStatus
+  CLAIM_STATUS_LABELS, CLAIM_TRANSITIONS, CLAIM_TYPE_LABELS, Claim, ClaimStatus, claimStepIndex, claimSteps
 } from './claim.model';
 import { ClaimService } from './claim.service';
 
@@ -49,7 +49,8 @@ export class ClaimsComponent implements OnInit {
   readonly statusLabels = CLAIM_STATUS_LABELS;
   readonly typeLabels = CLAIM_TYPE_LABELS;
   readonly transitions = CLAIM_TRANSITIONS;
-  readonly stepIndex: Record<ClaimStatus, number> = { SUBMITTED: 0, UNDER_REVIEW: 1, APPROVED: 2, REJECTED: 2, CLOSED: 3 };
+  readonly stepIndex = claimStepIndex;
+  readonly stepsOf = claimSteps;
   readonly maxIncidentDate = today();
 
   claims: Claim[] = [];
@@ -121,12 +122,6 @@ export class ClaimsComponent implements OnInit {
   customerName(id: number): string {
     const c = this.customers.find(x => x.id === id);
     return c ? `${c.firstName} ${c.lastName}` : `Client #${id}`;
-  }
-
-  /** Étapes affichées en haut de la fiche. */
-  stepsOf(c: Claim): string[] {
-    const decision = c.status === 'APPROVED' ? 'Approuvé' : c.status === 'REJECTED' ? 'Rejeté' : 'Décision';
-    return ['Déclaré', 'En examen', decision, 'Clôturé'];
   }
 
   policyNumber(id: number): string {

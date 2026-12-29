@@ -32,6 +32,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 public class SecurityConfig {
 
     // Noms des rôles créés dans le realm "insurbridge"
+    private static final String CLIENT = "CLIENT";
     private static final String AGENT = "AGENT";
     private static final String GESTIONNAIRE = "GESTIONNAIRE";
     private static final String ADMIN = "ADMIN";
@@ -60,6 +61,9 @@ public class SecurityConfig {
                         // Public : état de la Gateway et documentation Swagger
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/*/v3/api-docs").permitAll()
+
+                        // Espace client : MS1 ne renvoie que les données du propriétaire du jeton
+                        .requestMatchers("/api/me/**").hasRole(CLIENT)
 
                         // MS1 Customer
                         .requestMatchers(HttpMethod.PATCH, "/api/customers/*/status").hasRole(ADMIN)

@@ -42,7 +42,7 @@
         <div><h2>{{ c.claimReference }} <span class="status" [class]="c.status.toLowerCase()">{{ statusLabels[c.status] }}</span></h2></div>
         <button class="close-button" type="button" aria-label="Fermer la fiche" (click)="selected = null"><app-icon name="close"/></button>
       </div>
-      <app-steps [steps]="stepsOf(c)" [current]="stepIndex[c.status]" [stopped]="c.status === 'REJECTED'"></app-steps>
+      <app-steps [steps]="stepsOf(c.status)" [current]="stepIndex[c.status]"></app-steps>
       <div class="detail-grid">
         <div><small>Client</small><strong>{{ customerName(c.customerId) }}</strong></div>
         <div><small>Contrat</small><strong>{{ policyNumber(c.policyId) }}</strong></div>
@@ -55,7 +55,7 @@
       @if (transitions[c.status].length && auth.can('claims.decide')) {
         <div class="status-actions">
           @for (t of transitions[c.status]; track t.status) {
-            <button class="small" [class]="t.status === 'REJECTED' ? 'danger' : 'primary'" type="button" (click)="changeStatus(c, t.status)">{{ t.label }}</button>
+            <button class="small" [class]="'action tone-' + t.status.toLowerCase()" type="button" (click)="changeStatus(c, t.status)">{{ t.label }}</button>
           }
         </div>
       }

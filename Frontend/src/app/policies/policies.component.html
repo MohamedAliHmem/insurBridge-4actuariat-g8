@@ -43,7 +43,7 @@
         <div><h2>{{ p.policyNumber }} <span class="status" [class]="p.status.toLowerCase()">{{ statusLabels[p.status] }}</span></h2></div>
         <button class="close-button" type="button" aria-label="Fermer la fiche" (click)="selected = null"><app-icon name="close"/></button>
       </div>
-      <app-steps [steps]="stepsOf(p)" [current]="p.status === 'DRAFT' ? 0 : p.status === 'ACTIVE' || p.status === 'SUSPENDED' ? 1 : 2" [stopped]="p.status === 'CANCELLED'"></app-steps>
+      <app-steps [steps]="stepsOf(p)" [current]="p.status === 'DRAFT' ? 0 : p.status === 'ACTIVE' || p.status === 'SUSPENDED' ? 1 : 2"></app-steps>
       <div class="detail-grid">
         <div><small>Client</small><strong>{{ customerName(p.customerId) }}</strong></div>
         <div><small>Type</small><strong>{{ typeLabels[p.insuranceType] }}</strong></div>
@@ -61,7 +61,7 @@
         <div class="status-actions">
           <button class="primary small" type="button" (click)="openEdit(p)">Modifier</button>
           @for (t of transitions[p.status]; track t.status) {
-            <button class="small" [class]="t.status === 'CANCELLED' ? 'danger' : 'secondary'" type="button" (click)="changeStatus(p, t.status)">{{ t.label }}</button>
+            <button class="small" [class]="'action tone-' + t.status.toLowerCase()" type="button" (click)="changeStatus(p, t.status)">{{ t.label }}</button>
           }
         </div>
       }

@@ -7,6 +7,8 @@ import { Permission } from './permissions';
 export function requires(...permissions: Permission[]): CanActivateFn {
   return () => {
     const auth = inject(AuthService);
-    return permissions.some(p => auth.can(p)) || inject(Router).createUrlTree(['/no-access']);
+    if (permissions.some(p => auth.can(p))) { return true; }
+    // Un client est ramené à son espace, les autres voient « Accès non autorisé »
+    return inject(Router).createUrlTree([auth.can('my-space') ? '/my-space' : '/no-access']);
   };
 }

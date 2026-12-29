@@ -13,7 +13,7 @@ import { IconComponent } from '../shared/icon.component';
 import { errorMessage } from '../shared/http-error';
 import { NoticeComponent } from '../shared/notice.component';
 import { SelectComponent, SelectOption, toOptions } from '../shared/select.component';
-import { StepsComponent } from '../shared/steps.component';
+import { Step, StepsComponent } from '../shared/steps.component';
 import { Tab, TabsComponent, statusTabs } from '../shared/tabs.component';
 import {
   FREQUENCY_LABELS, INSURANCE_TYPE_LABELS, InsuranceType, POLICY_STATUS_LABELS, POLICY_TRANSITIONS,
@@ -121,10 +121,12 @@ export class PoliciesComponent implements OnInit {
   }
 
   /** Étapes affichées en haut de la fiche. */
-  stepsOf(p: Policy): string[] {
+  stepsOf(p: Policy): Step[] {
+    const ended = p.status === 'EXPIRED' || p.status === 'CANCELLED';
     return [
-      'Brouillon', p.status === 'SUSPENDED' ? 'Suspendu' : 'Actif',
-      p.status === 'CANCELLED' ? 'Annulé' : p.status === 'EXPIRED' ? 'Expiré' : 'Terminé'
+      { label: 'Brouillon', tone: 'draft' },
+      p.status === 'SUSPENDED' ? { label: 'Suspendu', tone: 'suspended' } : { label: 'Actif', tone: 'active' },
+      ended ? { label: this.statusLabels[p.status], tone: p.status.toLowerCase() } : { label: 'Terminé', tone: 'expired' }
     ];
   }
 

@@ -29,6 +29,19 @@ public class CustomerRouteConfiguration {
                 .build();
     }
 
+    /** Espace du client connecté, géré par MS1. */
+    @Bean
+    public RouterFunction<ServerResponse> mySpaceRoute() {
+        return route("my-space-route")
+                .route(path("/api/me/**"), http())
+                .filter(circuitBreaker(
+                        "mySpaceCircuitBreaker",
+                        URI.create("forward:/fallback/customers")
+                ))
+                .filter(lb("customer-center"))
+                .build();
+    }
+
     @Bean
     public RouterFunction<ServerResponse> customerOpenApiRoute() {
         return route("customer-openapi-route")

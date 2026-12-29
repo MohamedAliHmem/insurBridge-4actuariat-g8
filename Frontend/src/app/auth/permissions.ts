@@ -5,6 +5,7 @@ export type Role = 'CLIENT' | 'AGENT' | 'GESTIONNAIRE' | 'ADMIN';
  * Cacher un bouton est un confort : la vraie protection reste la Gateway (403).
  */
 export const PERMISSIONS = {
+  'my-space': ['CLIENT'],
   'customers.read': ['AGENT', 'GESTIONNAIRE', 'ADMIN'],
   'customers.write': ['AGENT', 'ADMIN'],
   'customers.status': ['ADMIN'],

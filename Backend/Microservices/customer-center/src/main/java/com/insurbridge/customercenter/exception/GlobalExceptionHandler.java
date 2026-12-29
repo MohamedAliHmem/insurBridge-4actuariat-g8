@@ -1,5 +1,8 @@
 package com.insurbridge.customercenter.exception;
 
+import feign.FeignException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,10 +18,26 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     // 404 : client introuvable
     @ExceptionHandler(CustomerNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(CustomerNotFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), null);
+    }
+
+    // 403 : compte Keycloak sans fiche client
+    @ExceptionHandler(AccountNotLinkedException.class)
+    public ResponseEntity<Map<String, Object>> handleNotLinked(AccountNotLinkedException ex) {
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage(), null);
+    }
+
+    // 503 : MS2, MS3 ou MS4 ne répond pas
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<Map<String, Object>> handleFeign(FeignException ex) {
+        log.error("Appel OpenFeign en échec : {}", ex.getMessage());
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE,
+                "Vos informations sont temporairement indisponibles. Réessayez dans un instant.", null);
     }
 
     // 409 : nationalId ou email déjà utilisé

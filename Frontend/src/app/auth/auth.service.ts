@@ -21,6 +21,8 @@ export class AuthService {
     return [t?.['given_name'], t?.['family_name']].filter(Boolean).join(' ') || this.username;
   }
 
+  get firstName(): string { return this.keycloak.tokenParsed?.['given_name'] ?? this.username; }
+
   get username(): string { return this.keycloak.tokenParsed?.['preferred_username'] ?? ''; }
 
   /** Rôles du projet lus dans le jeton. Ceux que Keycloak ajoute lui-même sont ignorés. */

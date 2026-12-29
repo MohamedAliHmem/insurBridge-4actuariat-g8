@@ -24,6 +24,7 @@ export class AppComponent {
 
   private allPages(): { path: string; label: string; icon: IconName; needs: Permission[] }[] {
     return [
+      { path: '/my-space', label: 'Mon espace', icon: 'home', needs: ['my-space'] },
       { path: '/customers', label: 'Clients', icon: 'clients', needs: ['customers.read'] },
       { path: '/policies', label: 'Contrats', icon: 'contrats', needs: ['policies.read'] },
       { path: '/claims', label: 'Sinistres', icon: 'sinistres', needs: ['claims.read'] },

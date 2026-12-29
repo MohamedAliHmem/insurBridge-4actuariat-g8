@@ -57,9 +57,9 @@
         @if (!auth.can('customers.status')) {
           <!-- Seul l'administrateur active ou désactive un client -->
         } @else if (c.status === 'ACTIVE') {
-          <button class="danger small" type="button" (click)="toggleStatus(c)">Désactiver</button>
+          <button class="action tone-cancelled small" type="button" (click)="toggleStatus(c)">Désactiver</button>
         } @else {
-          <button class="secondary small" type="button" (click)="toggleStatus(c)">Réactiver</button>
+          <button class="action tone-active small" type="button" (click)="toggleStatus(c)">Réactiver</button>
         }
       </div>
     </section>

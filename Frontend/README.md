@@ -5,6 +5,7 @@ Une seule application Angular, une page par microservice :
 - `/policies` : contrats (MS2) — `src/app/policies/`
 - `/claims` : sinistres (MS3) — `src/app/claims/`
 - `/risks` : analyse des risques (MS5 Python) — `src/app/risks/`
+- `/my-space` : espace du client connecté (MS1, `/api/me`) — `src/app/my-space/`
 - `/payments` : paiements et indemnisations (MS4) — `src/app/payments/`
 
 Pour ajouter une page : créer un dossier dans `src/app/`, puis une ligne dans `app.routes.ts` et une ligne dans `pages` (`app.component.ts`).
