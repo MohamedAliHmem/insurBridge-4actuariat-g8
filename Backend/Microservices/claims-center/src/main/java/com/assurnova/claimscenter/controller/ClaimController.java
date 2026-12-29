@@ -2,7 +2,9 @@ package com.assurnova.claimscenter.controller;
 
 import com.assurnova.claimscenter.dto.ClaimRequestDTO;
 import com.assurnova.claimscenter.dto.ClaimResponseDTO;
+import com.assurnova.claimscenter.dto.ClaimUpdateDTO;
 import com.assurnova.claimscenter.entity.Claim;
+import com.assurnova.claimscenter.enums.ClaimStatus;
 import com.assurnova.claimscenter.service.ClaimService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,17 +34,12 @@ public class ClaimController {
 
     @Operation(summary = "Créer une réclamation")
     @ApiResponse(responseCode = "201", description = "Réclamation créée")
+    @ApiResponse(responseCode = "400", description = "Données invalides ou contrat refusé")
+    @ApiResponse(responseCode = "503", description = "Service Contrats (MS2) indisponible")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ClaimResponseDTO createClaim(@Valid @RequestBody ClaimRequestDTO dto) {
-        Claim claim = new Claim();
-        claim.setPolicyId(dto.getPolicyId());
-        claim.setCustomerId(dto.getCustomerId());
-        claim.setClaimType(dto.getClaimType());
-        claim.setDescription(dto.getDescription());
-        claim.setClaimedAmount(dto.getClaimedAmount());
-        claim.setIncidentDate(dto.getIncidentDate());
-        return convertToDTO(claimService.createClaim(claim));
+        return convertToDTO(claimService.createClaim(dto));
     }
 
     @Operation(summary = "Lister toutes les réclamations")
@@ -87,14 +84,38 @@ public class ClaimController {
                 .toList();
     }
 
-    @Operation(summary = "Changer le statut d'une réclamation")
+    @Operation(summary = "Modifier une réclamation", description = "Possible seulement au statut SUBMITTED")
+    @ApiResponse(responseCode = "200", description = "Réclamation modifiée")
+    @ApiResponse(responseCode = "400", description = "Données invalides ou date non couverte")
+    @ApiResponse(responseCode = "404", description = "Réclamation introuvable")
+    @ApiResponse(responseCode = "409", description = "Examen déjà commencé")
+    @ApiResponse(responseCode = "503", description = "Service Contrats (MS2) indisponible")
+    @PutMapping("/{id}")
+    public ClaimResponseDTO updateClaim(@PathVariable Long id, @Valid @RequestBody ClaimUpdateDTO dto) {
+        return convertToDTO(claimService.updateClaim(id, dto));
+    }
+
+    @Operation(summary = "Supprimer une réclamation", description = "Possible seulement au statut SUBMITTED")
+    @ApiResponse(responseCode = "204", description = "Réclamation supprimée")
+    @ApiResponse(responseCode = "404", description = "Réclamation introuvable")
+    @ApiResponse(responseCode = "409", description = "Examen déjà commencé")
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteClaim(@PathVariable Long id) {
+        claimService.deleteClaim(id);
+    }
+
+    @Operation(summary = "Changer le statut d'une réclamation",
+            description = "SUBMITTED, UNDER_REVIEW, puis APPROVED ou REJECTED, puis CLOSED")
     @ApiResponse(responseCode = "200", description = "Statut mis à jour")
     @ApiResponse(responseCode = "404", description = "Réclamation introuvable")
-    @ApiResponse(responseCode = "409", description = "Statut invalide")
+    @ApiResponse(responseCode = "400", description = "Statut inconnu")
+    @ApiResponse(responseCode = "409", description = "Changement de statut interdit")
+    @ApiResponse(responseCode = "503", description = "RabbitMQ indisponible, statut inchangé")
     @PatchMapping("/{id}/status")
     public ClaimResponseDTO updateStatus(
             @PathVariable Long id,
-            @RequestParam String status) {
+            @RequestParam ClaimStatus status) {
         return convertToDTO(claimService.updateStatus(id, status));
     }
 
