@@ -26,6 +26,20 @@ spring:
             connect-timeout: 1000
             read-timeout: 2000
 
+  # Keycloak : vérification du jeton pour les décisions
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8099/realms/insurbridge
+          jwk-set-uri: http://localhost:8099/realms/insurbridge/protocol/openid-connect/certs
+
+app:
+  rabbitmq:
+    claim-submitted-queue: claim.submitted
+    risk-completed-queue: risk.assessment.completed
+    claim-approved-queue: claim.approved.queue
+
 eureka:
   client:
     enabled: true
