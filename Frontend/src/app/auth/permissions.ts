@@ -13,6 +13,7 @@ export const PERMISSIONS = {
   'policies.write': ['AGENT', 'ADMIN'],
   'claims.read': ['AGENT', 'GESTIONNAIRE', 'ADMIN'],
   'claims.create': ['AGENT'],
+  'claims.edit': ['AGENT'],
   'claims.decide': ['GESTIONNAIRE'],
   'risks': ['GESTIONNAIRE', 'ADMIN'],
   'payments': ['AGENT', 'ADMIN'],

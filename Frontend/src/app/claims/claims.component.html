@@ -56,6 +56,12 @@
         <div><small>Déclaré le</small><strong>{{ c.submissionDate | date:'dd/MM/yyyy HH:mm' }}</strong></div>
         <div class="wide"><small>Description</small><strong>{{ c.description }}</strong></div>
       </div>
+      @if (canEdit(c)) {
+        <div class="status-actions">
+          <button class="primary small" type="button" [disabled]="saving" (click)="openEdit(c)">Modifier</button>
+          <button class="danger small" type="button" [disabled]="saving" (click)="remove(c)">Supprimer</button>
+        </div>
+      }
       @if (transitions[c.status].length && auth.can('claims.decide')) {
         <div class="status-actions">
           @for (t of transitions[c.status]; track t.status) {
@@ -70,12 +76,14 @@
     <div class="modal-backdrop">
       <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="claim-form-title">
         <div class="panel-heading">
-          <h2 id="claim-form-title">Déclarer un sinistre</h2>
+          <h2 id="claim-form-title">{{ editing ? 'Modifier ' + editing.claimReference : 'Déclarer un sinistre' }}</h2>
           <button class="close-button" type="button" aria-label="Fermer" (click)="showForm = false"><app-icon name="close"/></button>
         </div>
         <form class="form-grid" #f="ngForm" (ngSubmit)="save(f)" (input)="formError = ''" novalidate>
+          @if (!editing) {
           <label class="wide">Contrat *<app-select name="policy" #policy="ngModel" [(ngModel)]="form.policy" [options]="policyOptions" placeholder="Choisir un contrat actif" emptyText="Aucun contrat actif" required></app-select>
             <app-field-error [control]="policy"></app-field-error></label>
+          }
           <label>Date de l'incident *<app-date name="incidentDate" #incidentDate="ngModel" [(ngModel)]="form.incidentDate" required [max]="maxIncidentDate"></app-date>
             <app-field-error [control]="incidentDate" [extra]="incidentDateError"></app-field-error></label>
           <label>Montant demandé (TND) *<input type="number" name="claimedAmount" #claimedAmount="ngModel" [(ngModel)]="form.claimedAmount" required min="0.01" step="0.01">
@@ -86,7 +94,7 @@
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions">
             <button type="button" class="secondary" (click)="showForm = false">Annuler</button>
-            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Envoi...' : 'Déclarer' }}</button>
+            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Envoi...' : editing ? 'Enregistrer' : 'Déclarer' }}</button>
           </div>
         </form>
       </section>

@@ -71,7 +71,9 @@ export class ClaimsComponent implements OnInit {
   search = '';
   status = ''; // onglet choisi
 
+  // Formulaire : editing === null => déclaration, sinon modification
   showForm = false;
+  editing: Claim | null = null;
   form: ClaimForm = this.emptyForm();
   formError = '';
 
@@ -94,6 +96,8 @@ export class ClaimsComponent implements OnInit {
     this.service.getAll().subscribe({
       next: data => {
         this.claims = data;
+        // La fiche ouverte suit la liste : « Actualiser » affiche aussi le nouveau risque
+        this.selected = data.find(c => c.id === this.selected?.id) ?? null;
         this.loading = false;
         this.tabs = statusTabs(
           { SUBMITTED: 'Déclarés', UNDER_REVIEW: 'En examen', APPROVED: 'Approuvés', REJECTED: 'Rejetés', CLOSED: 'Clôturés' },
@@ -136,10 +140,44 @@ export class ClaimsComponent implements OnInit {
   }
 
   openCreate(): void {
+    this.editing = null;
     this.loadPolicies();
     this.form = this.emptyForm();
     this.formError = ''; this.success = '';
     this.showForm = true;
+  }
+
+  /** Même règle que MS3 : un dossier n'est modifiable que tant que l'examen n'a pas commencé. */
+  canEdit(c: Claim): boolean { return c.status === 'SUBMITTED' && this.auth.can('claims.edit'); }
+
+  openEdit(c: Claim): void {
+    this.editing = c;
+    this.form = {
+      policy: this.policies.find(p => p.id === c.policyId) ?? null,
+      description: c.description, claimedAmount: c.claimedAmount,
+      incidentDate: c.incidentDate ?? '', incidentCity: c.incidentCity ?? ''
+    };
+    this.formError = ''; this.success = '';
+    this.showForm = true;
+  }
+
+  async remove(c: Claim): Promise<void> {
+    if (!await this.confirm.ask({
+      title: 'Supprimer ce sinistre ?',
+      message: `Le dossier ${c.claimReference} sera définitivement supprimé.`,
+      action: 'Supprimer', danger: true
+    })) { return; }
+    this.error = ''; this.success = '';
+    this.saving = true;
+    this.service.delete(c.id).subscribe({
+      next: () => {
+        this.saving = false;
+        this.selected = null;
+        this.success = `Sinistre ${c.claimReference} supprimé.`;
+        this.load();
+      },
+      error: err => { this.saving = false; this.error = this.messageOf(err); }
+    });
   }
 
   get incidentDateError(): string {
@@ -155,23 +193,28 @@ export class ClaimsComponent implements OnInit {
   save(f: NgForm): void {
     this.formError = '';
     const { policy, claimedAmount, incidentDate, incidentCity, description } = this.form;
-    if (f.invalid || this.incidentDateError || !policy || claimedAmount === null) {
+    const editing = this.editing;
+    if (f.invalid || this.incidentDateError || (!editing && !policy) || claimedAmount === null) {
       f.control.markAllAsTouched();
       this.formError = 'Corrigez les champs indiqués en rouge.';
       return;
     }
     this.saving = true;
+    const details = {
+      description: description.trim(), claimedAmount, incidentDate, incidentCity: incidentCity.trim() || null
+    };
     // Le client et le type viennent du contrat : aucun risque d'incohérence de saisie.
-    this.service.create({
-      policyId: policy.id, customerId: policy.customerId, claimType: policy.insuranceType,
-      description: description.trim(), claimedAmount, incidentDate,
-      incidentCity: incidentCity.trim() || null
-    }).subscribe({
+    const request = editing
+      ? this.service.update(editing.id, details)
+      : this.service.create({
+          policyId: policy!.id, customerId: policy!.customerId, claimType: policy!.insuranceType, ...details
+        });
+    request.subscribe({
       next: c => {
         this.saving = false;
         this.showForm = false;
         this.selected = c;
-        this.success = `Sinistre ${c.claimReference} déclaré.`;
+        this.success = `Sinistre ${c.claimReference} ${editing ? 'modifié' : 'déclaré'}.`;
         this.load();
       },
       error: (err: HttpErrorResponse) => { this.saving = false; this.formError = this.messageOf(err); }
