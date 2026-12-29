@@ -1,4 +1,3 @@
-# Prometheus vient lire les mesures de MS1 toutes les 5 secondes
 global:
   scrape_interval: 5s
   scrape_timeout: 4s
@@ -8,3 +7,8 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["customer-center:8081"]
+
+  - job_name: ms2-policy
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["ms2-policy:8083"]
