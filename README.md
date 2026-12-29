@@ -399,6 +399,8 @@ cd ../risk-analytics-center
 | **Eureka Discovery Dashboard** | `http://localhost:8761` | *Accès libre* |
 | **RabbitMQ Management** | `http://localhost:15672` | `guest` / `guest` |
 | **Keycloak Admin Console** | `http://localhost:8099/admin` | `admin` / `admin` |
+| **Grafana (monitoring de MS1)** | `http://localhost:3000` | `admin` / `admin` |
+| **Prometheus (MS1)** | `http://localhost:9090/targets` | *Aucun* |
 | **API Gateway** | `http://localhost:8080` | *Point d'entrée unifié* |
 
 ---

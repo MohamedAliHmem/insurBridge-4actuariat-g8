@@ -14,6 +14,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
     // Espace client : retrouve la fiche liée au compte connecté
     Optional<Customer> findByEmail(String email);
 
+    long countByStatus(CustomerStatus status);
+
     // Contrôles d'unicité (création)
     boolean existsByNationalId(String nationalId);
     boolean existsByEmail(String email);
