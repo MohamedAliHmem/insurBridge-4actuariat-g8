@@ -69,6 +69,12 @@ services:
     ports:
       - "8888:8888"
     restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8888/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
     networks: [insurbridge-net]
   customer-center:
     build: ./Backend/Microservices/customer-center
@@ -82,6 +88,8 @@ services:
     depends_on:
       mysql: {condition: service_healthy}
       eureka: {condition: service_started}
+      config-server:
+        condition: service_healthy
     ports: ["8081:8081"]
     restart: unless-stopped
     networks: [insurbridge-net]
@@ -96,6 +104,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
     depends_on:
+      config-server:
+        condition: service_healthy
       mysql: {condition: service_healthy}
       eureka: {condition: service_started}
     ports: ["8083:8083"]
@@ -117,6 +127,8 @@ services:
       APP_RABBITMQ_CLAIM_APPROVED_QUEUE: claim.approved.queue
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
     depends_on:
+      config-server:
+        condition: service_healthy
       mysql: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
       eureka: {condition: service_started}
@@ -145,7 +157,7 @@ services:
       mysql: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
       eureka: {condition: service_started}
-      config-server: {condition: service_started}
+      config-server: {condition: service_healthy}
     ports: ["8084:8084"]
     restart: unless-stopped
     networks: [insurbridge-net]
@@ -183,7 +195,7 @@ services:
       customer-center: {condition: service_started}
       ms2-policy: {condition: service_started}
       claims-center: {condition: service_started}
-      config-server: {condition: service_started}
+      config-server: {condition: service_healthy}
     ports: ["8089:8089"]
     restart: unless-stopped
     networks: [insurbridge-net]
