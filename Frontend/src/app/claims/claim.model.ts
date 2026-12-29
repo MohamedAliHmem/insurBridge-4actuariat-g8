@@ -38,6 +38,9 @@ export interface ClaimRequest {
   incidentCity: string | null;
 }
 
+/** Ce que l'on envoie en PUT (ClaimUpdateDTO) : le contrat, le client et le type ne changent pas. */
+export type ClaimUpdate = Pick<ClaimRequest, 'description' | 'claimedAmount' | 'incidentDate' | 'incidentCity'>;
+
 export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
   SUBMITTED: 'Déclaré', UNDER_REVIEW: 'En examen', APPROVED: 'Approuvé', REJECTED: 'Rejeté', CLOSED: 'Clôturé'
 };
