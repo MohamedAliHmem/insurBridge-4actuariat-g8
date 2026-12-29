@@ -7,6 +7,7 @@ import { Customer } from '../customers/customer.model';
 import { CustomerService } from '../customers/customer.service';
 import { Policy } from '../policies/policy.model';
 import { PolicyService } from '../policies/policy.service';
+import { RISK_LEVEL_LABELS } from '../risks/risk.model';
 import { ConfirmService } from '../shared/confirm.service';
 import { today } from '../shared/date';
 import { DatePickerComponent } from '../shared/date-picker.component';
@@ -27,6 +28,7 @@ interface ClaimForm {
   description: string;
   claimedAmount: number | null;
   incidentDate: string;
+  incidentCity: string;
 }
 
 @Component({
@@ -48,6 +50,7 @@ export class ClaimsComponent implements OnInit {
 
   readonly statusLabels = CLAIM_STATUS_LABELS;
   readonly typeLabels = CLAIM_TYPE_LABELS;
+  readonly riskLabels = RISK_LEVEL_LABELS;
   readonly transitions = CLAIM_TRANSITIONS;
   readonly stepIndex = claimStepIndex;
   readonly stepsOf = claimSteps;
@@ -71,6 +74,10 @@ export class ClaimsComponent implements OnInit {
   showForm = false;
   form: ClaimForm = this.emptyForm();
   formError = '';
+
+  // Fenêtre d'approbation
+  approving: Claim | null = null;
+  approvedAmount: number | null = null;
 
   ngOnInit(): void {
     this.load();
@@ -147,7 +154,7 @@ export class ClaimsComponent implements OnInit {
 
   save(f: NgForm): void {
     this.formError = '';
-    const { policy, claimedAmount, incidentDate, description } = this.form;
+    const { policy, claimedAmount, incidentDate, incidentCity, description } = this.form;
     if (f.invalid || this.incidentDateError || !policy || claimedAmount === null) {
       f.control.markAllAsTouched();
       this.formError = 'Corrigez les champs indiqués en rouge.';
@@ -157,7 +164,8 @@ export class ClaimsComponent implements OnInit {
     // Le client et le type viennent du contrat : aucun risque d'incohérence de saisie.
     this.service.create({
       policyId: policy.id, customerId: policy.customerId, claimType: policy.insuranceType,
-      description: description.trim(), claimedAmount, incidentDate
+      description: description.trim(), claimedAmount, incidentDate,
+      incidentCity: incidentCity.trim() || null
     }).subscribe({
       next: c => {
         this.saving = false;
@@ -171,29 +179,53 @@ export class ClaimsComponent implements OnInit {
   }
 
   async changeStatus(c: Claim, status: ClaimStatus): Promise<void> {
-    if (status === 'APPROVED' && !await this.confirm.ask({
-      title: 'Approuver ce sinistre ?',
-      message: `Le dossier ${c.claimReference} sera transmis au service Paiements pour indemnisation.`,
-      action: 'Approuver'
-    })) { return; }
+    if (status === 'APPROVED') {
+      this.approving = c;
+      this.approvedAmount = c.claimedAmount;
+      this.formError = '';
+      return;
+    }
     if (status === 'REJECTED' && !await this.confirm.ask({
       title: 'Rejeter ce sinistre ?',
       message: `Le dossier ${c.claimReference} ne donnera lieu à aucune indemnisation.`,
       action: 'Rejeter', danger: true
     })) { return; }
-    this.error = ''; this.success = '';
-    this.service.updateStatus(c.id, status).subscribe({
+    this.error = '';
+    this.sendStatus(c, status);
+  }
+
+  /** Le gestionnaire choisit le montant ; la franchise et le plafond sont appliqués ensuite par MS4. */
+  approve(f: NgForm): void {
+    this.formError = '';
+    const c = this.approving;
+    if (f.invalid || !c || this.approvedAmount === null) {
+      f.control.markAllAsTouched();
+      this.formError = 'Corrigez les champs indiqués en rouge.';
+      return;
+    }
+    this.sendStatus(c, 'APPROVED', this.approvedAmount);
+  }
+
+  private sendStatus(c: Claim, status: ClaimStatus, approvedAmount?: number): void {
+    this.success = '';
+    this.saving = true;
+    this.service.updateStatus(c.id, status, approvedAmount).subscribe({
       next: updated => {
+        this.saving = false;
+        this.approving = null;
         this.selected = updated;
         this.success = `Sinistre ${updated.claimReference} : statut « ${this.statusLabels[updated.status]} ».`;
         this.load();
       },
-      error: err => this.error = this.messageOf(err)
+      error: err => {
+        this.saving = false;
+        if (this.approving) { this.formError = this.messageOf(err); } else { this.error = this.messageOf(err); }
+      }
     });
   }
 
   private emptyForm(): ClaimForm {
-    return { policy: null, description: '', claimedAmount: null, incidentDate: '' };
+    return { policy: null, description: '', claimedAmount: null, incidentDate: '', incidentCity: '' };
   }
 
   private messageOf(err: HttpErrorResponse): string { return errorMessage(err, 'claims-center'); }

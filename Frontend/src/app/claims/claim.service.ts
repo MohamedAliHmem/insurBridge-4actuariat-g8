@@ -13,9 +13,10 @@ export class ClaimService {
 
   create(body: ClaimRequest): Observable<Claim> { return this.http.post<Claim>(this.url, body); }
 
-  /** MS3 attend le statut dans l'URL (@RequestParam), pas dans le corps. */
-  updateStatus(id: number, status: ClaimStatus): Observable<Claim> {
-    const params = new HttpParams().set('status', status);
+  /** MS3 attend le statut (et le montant pour une approbation) dans l'URL (@RequestParam), pas dans le corps. */
+  updateStatus(id: number, status: ClaimStatus, approvedAmount?: number): Observable<Claim> {
+    let params = new HttpParams().set('status', status);
+    if (approvedAmount !== undefined) { params = params.set('approvedAmount', approvedAmount); }
     return this.http.patch<Claim>(`${this.url}/${id}/status`, null, { params });
   }
 }
