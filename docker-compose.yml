@@ -137,6 +137,7 @@ services:
     container_name: insurbridge-payments
     environment:
       SERVER_PORT: 8084
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,metrics,prometheus
       SPRING_CONFIG_IMPORT: "optional:configserver:http://config-server:8888"
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/payments_db?createDatabaseIfNotExist=true
       SPRING_DATASOURCE_USERNAME: root
@@ -146,6 +147,7 @@ services:
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
       APP_RABBIT_LISTENER_ENABLED: "${APP_RABBIT_LISTENER_ENABLED:-true}"
+      TZ: Africa/Tunis
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
     depends_on:
       mysql: {condition: service_healthy}
