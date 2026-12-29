@@ -302,6 +302,19 @@ La sécurité globale repose sur le protocole **OAuth2 / OpenID Connect (OIDC)**
 
 > **Principe de protection des ressources :** La vérification du rôle est systématiquement complétée par la vérification de la **propriété des données** (un client ne peut accéder qu'aux identifiants lui appartenant).
 
+### Realm importé automatiquement
+
+Au premier démarrage, Keycloak crée le realm `insurbridge` à partir de `keycloak/import/insurbridge-realm.json` : client `insurbridge-frontend`, 4 rôles et 4 comptes de test. Si le realm existe déjà, il n'est pas modifié.
+
+| Compte de test (local uniquement) | Rôle | Mot de passe |
+| :--- | :--- | :--- |
+| `client1` | `CLIENT` | `Test1234!` |
+| `agent1` | `AGENT` | `Test1234!` |
+| `gestionnaire1` | `GESTIONNAIRE` | `Test1234!` |
+| `admin1` | `ADMIN` | `Test1234!` |
+
+L'espace de `client1` se remplit quand un agent crée un client avec l'email `client1@insurbridge.tn`, puis un contrat pour ce client.
+
 ---
 
 ## 🛡️ Résilience & Robustesse Opérationnelle
@@ -385,7 +398,7 @@ cd ../risk-analytics-center
 | :--- | :--- | :--- |
 | **Eureka Discovery Dashboard** | `http://localhost:8761` | *Accès libre* |
 | **RabbitMQ Management** | `http://localhost:15672` | `guest` / `guest` |
-| **Keycloak Admin Console** | `http://localhost:8080/admin` | `admin` / `admin` |
+| **Keycloak Admin Console** | `http://localhost:8099/admin` | `admin` / `admin` |
 | **API Gateway** | `http://localhost:8080` | *Point d'entrée unifié* |
 
 ---
