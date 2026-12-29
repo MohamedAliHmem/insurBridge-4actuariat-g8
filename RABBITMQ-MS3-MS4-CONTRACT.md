@@ -28,11 +28,13 @@ Exemple de message de test (valeurs fictives uniquement pour le test) :
 
 MS4 calcule `min(max(approvedAmount - deductible, 0), coverageAmount)`, crée une compensation `PENDING` et protège contre les doublons par `eventId` et `claimId`.
 
-## Limite à traiter avec l'équipe MS3
+## Ce que MS3 envoie
 
-Dans la version fournie, l'entité `Claim` de MS3 contient `claimedAmount`, mais aucun champ distinct pour le montant approuvé, la franchise ou le plafond de garantie. Son `ClaimEventPublisher` copie donc actuellement `claimedAmount` dans `approvedAmount` et envoie une franchise à zéro. Il est impossible de déduire les valeurs réelles à partir de ces seules données.
+- `approvedAmount` : montant saisi par le gestionnaire, supérieur à 0 et au plus égal au montant demandé ;
+- `deductible` et `coverageAmount` : lus dans le contrat auprès de MS2 au moment de l'approbation ;
+- le message est en JSON des deux côtés (`JacksonJsonMessageConverter`).
 
-Cette livraison ne modifie pas la logique métier de MS3. Le producteur MS3 doit être raccordé aux valeurs réellement calculées/validées par le processus d'approbation et publier les trois montants ci-dessus. Ne pas considérer l'exemple fictif comme une règle métier ou une valeur par défaut de production.
+Si MS2 ou RabbitMQ ne répond pas, l'approbation est annulée et MS3 renvoie 503.
 
 ## Test indépendant MS4
 
