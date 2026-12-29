@@ -100,10 +100,10 @@
           <h2 id="approve-title">Approuver {{ c.claimReference }}</h2>
           <button class="close-button" type="button" aria-label="Fermer" (click)="approving = null"><app-icon name="close"/></button>
         </div>
-        <p>Le dossier sera transmis au service Paiements, qui déduira la franchise du contrat.</p>
         <form class="form-grid" #a="ngForm" (ngSubmit)="approve(a)" (input)="formError = ''" novalidate>
+          <p class="wide">Le dossier sera transmis au service Paiements, qui déduira la franchise du contrat.</p>
           <label class="wide">Montant approuvé (TND) *<input type="number" name="approvedAmount" #approved="ngModel" [(ngModel)]="approvedAmount" required min="0.01" [max]="c.claimedAmount" step="0.01">
-            <app-field-error [control]="approved"></app-field-error></label>
+            <app-field-error [control]="approved" format="Entre 0,01 TND et le montant demandé."></app-field-error></label>
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions">
             <button type="button" class="secondary" (click)="approving = null">Annuler</button>
