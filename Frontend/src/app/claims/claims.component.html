@@ -1,7 +1,9 @@
 <main class="container">
   <section class="welcome">
     <div><h1>Sinistres</h1><p class="subtitle">Déclarez les sinistres, examinez les dossiers et prenez une décision.</p></div>
-    <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Déclarer un sinistre</button>
+    @if (auth.can('claims.create')) {
+      <button class="primary" type="button" (click)="openCreate()"><app-icon name="plus"/>Déclarer un sinistre</button>
+    }
   </section>
 
   <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
@@ -40,20 +42,24 @@
         <div><h2>{{ c.claimReference }} <span class="status" [class]="c.status.toLowerCase()">{{ statusLabels[c.status] }}</span></h2></div>
         <button class="close-button" type="button" aria-label="Fermer la fiche" (click)="selected = null"><app-icon name="close"/></button>
       </div>
-      <app-steps [steps]="stepsOf(c)" [current]="stepIndex[c.status]" [stopped]="c.status === 'REJECTED'"></app-steps>
+      <app-steps [steps]="stepsOf(c.status)" [current]="stepIndex[c.status]"></app-steps>
       <div class="detail-grid">
         <div><small>Client</small><strong>{{ customerName(c.customerId) }}</strong></div>
         <div><small>Contrat</small><strong>{{ policyNumber(c.policyId) }}</strong></div>
         <div><small>Type</small><strong>{{ typeLabels[c.claimType] }}</strong></div>
         <div><small>Montant demandé</small><strong>{{ c.claimedAmount | currency:'TND':'symbol':'1.2-2' }}</strong></div>
         <div><small>Date de l'incident</small><strong>{{ c.incidentDate ? (c.incidentDate | date:'dd/MM/yyyy') : '—' }}</strong></div>
+        @if (c.incidentCity) { <div><small>Ville</small><strong>{{ c.incidentCity }}</strong></div> }
+        <div><small>Risque</small><strong>{{ c.riskLevel ? riskLabels[c.riskLevel] + ' (' + c.riskScore + '/100)' : 'Analyse en attente' }}</strong></div>
+        @if (c.approvedAmount !== null) { <div><small>Montant approuvé</small><strong>{{ c.approvedAmount | currency:'TND':'symbol':'1.2-2' }}</strong></div> }
+        @if (c.decidedBy) { <div><small>Décision</small><strong>{{ c.decidedBy }}, {{ c.decisionDate | date:'dd/MM/yyyy HH:mm' }}</strong></div> }
         <div><small>Déclaré le</small><strong>{{ c.submissionDate | date:'dd/MM/yyyy HH:mm' }}</strong></div>
         <div class="wide"><small>Description</small><strong>{{ c.description }}</strong></div>
       </div>
-      @if (transitions[c.status].length) {
+      @if (transitions[c.status].length && auth.can('claims.decide')) {
         <div class="status-actions">
           @for (t of transitions[c.status]; track t.status) {
-            <button class="small" [class]="t.status === 'REJECTED' ? 'danger' : 'primary'" type="button" (click)="changeStatus(c, t.status)">{{ t.label }}</button>
+            <button class="small" [class]="'action tone-' + t.status.toLowerCase()" type="button" (click)="changeStatus(c, t.status)">{{ t.label }}</button>
           }
         </div>
       }
@@ -74,12 +80,34 @@
             <app-field-error [control]="incidentDate" [extra]="incidentDateError"></app-field-error></label>
           <label>Montant demandé (TND) *<input type="number" name="claimedAmount" #claimedAmount="ngModel" [(ngModel)]="form.claimedAmount" required min="0.01" step="0.01">
             <app-field-error [control]="claimedAmount"></app-field-error></label>
+          <label class="wide">Ville de l'incident<input name="incidentCity" [(ngModel)]="form.incidentCity" maxlength="80" placeholder="Tunis"></label>
           <label class="wide">Description *<textarea name="description" #description="ngModel" [(ngModel)]="form.description" required minlength="10" maxlength="1000" rows="4" placeholder="Circonstances, lieu, dégâts constatés..."></textarea>
             <app-field-error [control]="description" format="Décrivez l'incident en 10 caractères minimum."></app-field-error></label>
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions">
             <button type="button" class="secondary" (click)="showForm = false">Annuler</button>
             <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Envoi...' : 'Déclarer' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (approving; as c) {
+    <div class="modal-backdrop">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="approve-title">
+        <div class="panel-heading">
+          <h2 id="approve-title">Approuver {{ c.claimReference }}</h2>
+          <button class="close-button" type="button" aria-label="Fermer" (click)="approving = null"><app-icon name="close"/></button>
+        </div>
+        <p>Le dossier sera transmis au service Paiements, qui déduira la franchise du contrat.</p>
+        <form class="form-grid" #a="ngForm" (ngSubmit)="approve(a)" (input)="formError = ''" novalidate>
+          <label class="wide">Montant approuvé (TND) *<input type="number" name="approvedAmount" #approved="ngModel" [(ngModel)]="approvedAmount" required min="0.01" [max]="c.claimedAmount" step="0.01">
+            <app-field-error [control]="approved"></app-field-error></label>
+          @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+          <div class="modal-actions">
+            <button type="button" class="secondary" (click)="approving = null">Annuler</button>
+            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Envoi...' : 'Approuver' }}</button>
           </div>
         </form>
       </section>

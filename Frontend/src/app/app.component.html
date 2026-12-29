@@ -20,7 +20,10 @@
         <a [routerLink]="p.path" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen = false"><app-icon [name]="p.icon"/>{{ p.label }}</a>
       }
     </nav>
-    <p class="sidebar-note">Équipe CodeUnity<br>4 Actuariat G8</p>
+    <div class="account">
+      <div><strong>{{ auth.fullName }}</strong><small>{{ auth.roleLabel }}</small></div>
+      <button type="button" class="icon-button" aria-label="Se déconnecter" title="Se déconnecter" (click)="auth.logout()"><app-icon name="logout"/></button>
+    </div>
   </aside>
 
   <div class="content"><router-outlet></router-outlet></div>

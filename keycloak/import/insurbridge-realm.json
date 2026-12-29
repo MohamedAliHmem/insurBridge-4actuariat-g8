@@ -1,0 +1,134 @@
+{
+  "realm": "insurbridge",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "loginTheme": "insurbridge",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "CLIENT",
+        "description": "Consulte ses contrats et déclare ses sinistres"
+      },
+      {
+        "name": "AGENT",
+        "description": "Gère les clients et les contrats"
+      },
+      {
+        "name": "GESTIONNAIRE",
+        "description": "Examine les sinistres et décide"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administre la plateforme"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "insurbridge-frontend",
+      "name": "InsurBridge - application Angular",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "client1",
+      "enabled": true,
+      "email": "client1@insurbridge.tn",
+      "emailVerified": true,
+      "firstName": "Client",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-insurbridge",
+        "CLIENT"
+      ]
+    },
+    {
+      "username": "agent1",
+      "enabled": true,
+      "email": "agent1@insurbridge.tn",
+      "emailVerified": true,
+      "firstName": "Agent",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-insurbridge",
+        "AGENT"
+      ]
+    },
+    {
+      "username": "gestionnaire1",
+      "enabled": true,
+      "email": "gestionnaire1@insurbridge.tn",
+      "emailVerified": true,
+      "firstName": "Gestionnaire",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-insurbridge",
+        "GESTIONNAIRE"
+      ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@insurbridge.tn",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-insurbridge",
+        "ADMIN"
+      ]
+    }
+  ]
+}

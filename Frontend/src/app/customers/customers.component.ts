@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
 import { ConfirmService } from '../shared/confirm.service';
 import { yearsAgo } from '../shared/date';
 import { DatePickerComponent } from '../shared/date-picker.component';
@@ -29,6 +30,7 @@ import { CustomerService } from './customer.service';
 export class CustomersComponent implements OnInit {
   private readonly service = inject(CustomerService);
   private readonly confirm = inject(ConfirmService);
+  readonly auth = inject(AuthService);
 
   readonly professionLabels = PROFESSION_LABELS;
   readonly professionOptions = toOptions(PROFESSION_LABELS);

@@ -1,0 +1,79 @@
+<main class="container my-space">
+  <section class="welcome">
+    <div><h1>Bonjour {{ auth.firstName }}</h1><p class="subtitle">Vos contrats, vos sinistres et vos paiements.</p></div>
+    @if (policyOptions.length) { <button class="primary" type="button" (click)="openForm()"><app-icon name="plus"/>Déclarer un sinistre</button> }
+  </section>
+
+  <app-notice [error]="error" [success]="success" (closed)="error = ''; success = ''"></app-notice>
+
+  <section>
+    <h2>Mes contrats</h2>
+    <div class="policy-cards">
+      @for (p of policies; track p.id) {
+        <article class="policy-card">
+          <header><app-icon [name]="typeIcons[p.insuranceType]"/><div><h3>{{ typeLabels[p.insuranceType] }}</h3><small>{{ p.policyNumber }}</small></div>
+            <span class="status" [class]="p.status.toLowerCase()">{{ policyLabels[p.status] }}</span></header>
+          <p class="policy-item">{{ p.insuredItem?.description || 'Objet non précisé' }}@if (p.insuredItem?.reference) {<small>{{ p.insuredItem?.reference }}</small>}</p>
+          <dl>
+            <div><dt>Valable</dt><dd>du {{ p.startDate | date:'dd/MM/yyyy' }} au {{ p.endDate | date:'dd/MM/yyyy' }}</dd></div>
+            <div><dt>Prime annuelle</dt><dd>{{ p.premiumAmount | currency:'TND':'symbol':'1.2-2' }}, échéance {{ frequencyLabels[p.paymentFrequency].toLowerCase() }}</dd></div>
+            <div><dt>Couverture</dt><dd>jusqu'à {{ p.coverageAmount | currency:'TND':'symbol':'1.0-2' }}</dd></div>
+            <div><dt>Franchise</dt><dd>{{ p.deductible | currency:'TND':'symbol':'1.2-2' }}</dd></div>
+          </dl>
+          @if (p.status === 'ACTIVE') { <button class="secondary small" type="button" (click)="openForm(p)">Déclarer un sinistre</button> }
+        </article>
+      } @empty { <p class="empty-note">{{ loading ? 'Chargement...' : 'Vous n\'avez pas encore de contrat. Contactez votre agent pour en souscrire un.' }}</p> }
+    </div>
+  </section>
+
+  <section>
+    <h2>Mes sinistres</h2>
+    @for (c of claims; track c.id) {
+      <article class="claim-row">
+        <div><strong>{{ c.claimReference }}</strong><small>{{ policyNumber(c.policyId) }}</small>
+          <p>{{ c.description }}</p>
+          <small>Incident du {{ c.incidentDate | date:'dd/MM/yyyy' }}, {{ c.claimedAmount | currency:'TND':'symbol':'1.2-2' }} demandés</small></div>
+        <app-steps [steps]="stepsOf(c.status)" [current]="stepIndex[c.status]"></app-steps>
+      </article>
+    } @empty { <p class="empty-note">Aucun sinistre déclaré.</p> }
+  </section>
+
+  <section>
+    <h2>Mes paiements</h2>
+    @if (payments.length) {
+      <div class="table-wrap"><table>
+        <thead><tr><th>Contrat</th><th>Montant</th><th>Échéance</th><th>Payé le</th><th>Statut</th></tr></thead>
+        <tbody>
+          @for (p of payments; track p.id) {
+            <tr><td><strong class="reference">{{ policyNumber(p.policyId) }}</strong></td><td class="amount">{{ p.amount | currency:'TND':'symbol':'1.2-2' }}</td>
+              <td>{{ p.dueDate ? (p.dueDate | date:'dd/MM/yyyy') : '—' }}</td><td>{{ p.paymentDate ? (p.paymentDate | date:'dd/MM/yyyy') : '—' }}</td>
+              <td><span class="status" [class]="p.status.toLowerCase()">{{ paymentLabels[p.status] }}</span></td></tr>
+          }
+        </tbody></table></div>
+    } @else { <p class="empty-note">Aucun paiement enregistré.</p> }
+  </section>
+
+  @if (showForm) {
+    <div class="modal-backdrop">
+      <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="my-claim-title">
+        <div class="panel-heading"><h2 id="my-claim-title">Déclarer un sinistre</h2>
+          <button class="close-button" type="button" aria-label="Fermer" (click)="showForm = false"><app-icon name="close"/></button></div>
+        <form class="form-grid" #f="ngForm" (ngSubmit)="declare(f)" (input)="formError = ''" novalidate>
+          <label class="wide">Contrat concerné *<app-select name="policy" #policy="ngModel" [(ngModel)]="form.policy" [options]="policyOptions" placeholder="Choisir un contrat" required></app-select>
+            <app-field-error [control]="policy"></app-field-error></label>
+          <label>Date de l'incident *<app-date name="incidentDate" #incidentDate="ngModel" [(ngModel)]="form.incidentDate" required [max]="maxIncidentDate"></app-date>
+            <app-field-error [control]="incidentDate" [extra]="incidentDateError"></app-field-error></label>
+          <label>Montant estimé (TND) *<input type="number" name="claimedAmount" #claimedAmount="ngModel" [(ngModel)]="form.claimedAmount" required min="0.01" step="0.01">
+            <app-field-error [control]="claimedAmount"></app-field-error></label>
+          <label class="wide">Que s'est-il passé ? *<textarea name="description" #description="ngModel" [(ngModel)]="form.description" required minlength="10" maxlength="1000" rows="4" placeholder="Circonstances, lieu, dégâts constatés..."></textarea>
+            <app-field-error [control]="description" format="Décrivez l'incident en 10 caractères minimum."></app-field-error></label>
+          @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+          <div class="modal-actions">
+            <button type="button" class="secondary" (click)="showForm = false">Annuler</button>
+            <button type="submit" class="primary" [disabled]="saving">{{ saving ? 'Envoi...' : 'Déclarer le sinistre' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</main>

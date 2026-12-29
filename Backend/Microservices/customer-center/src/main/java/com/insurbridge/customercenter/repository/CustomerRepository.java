@@ -7,8 +7,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
+
+    // Espace client : retrouve la fiche liée au compte connecté
+    Optional<Customer> findByEmail(String email);
+
+    long countByStatus(CustomerStatus status);
 
     // Contrôles d'unicité (création)
     boolean existsByNationalId(String nationalId);
