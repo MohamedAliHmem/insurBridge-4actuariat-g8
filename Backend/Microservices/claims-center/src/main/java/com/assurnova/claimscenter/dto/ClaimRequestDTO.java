@@ -36,4 +36,8 @@ public class ClaimRequestDTO {
     @NotNull(message = "La date de l'incident est obligatoire")
     @PastOrPresent(message = "La date de l'incident ne peut pas être dans le futur")
     private LocalDate incidentDate;
+
+    // Facultatif
+    @Size(max = 80, message = "La ville ne doit pas dépasser 80 caractères")
+    private String incidentCity;
 }

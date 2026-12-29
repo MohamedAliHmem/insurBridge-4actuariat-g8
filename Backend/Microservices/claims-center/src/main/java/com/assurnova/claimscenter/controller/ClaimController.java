@@ -8,14 +8,18 @@ import com.assurnova.claimscenter.enums.ClaimStatus;
 import com.assurnova.claimscenter.service.ClaimService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -106,17 +110,21 @@ public class ClaimController {
     }
 
     @Operation(summary = "Changer le statut d'une réclamation",
-            description = "SUBMITTED, UNDER_REVIEW, puis APPROVED ou REJECTED, puis CLOSED")
+            description = "SUBMITTED, UNDER_REVIEW, puis APPROVED ou REJECTED, puis CLOSED. "
+                    + "Le montant approuvé est obligatoire pour APPROVED.")
     @ApiResponse(responseCode = "200", description = "Statut mis à jour")
     @ApiResponse(responseCode = "404", description = "Réclamation introuvable")
-    @ApiResponse(responseCode = "400", description = "Statut inconnu")
+    @ApiResponse(responseCode = "400", description = "Statut inconnu ou montant approuvé invalide")
     @ApiResponse(responseCode = "409", description = "Changement de statut interdit")
-    @ApiResponse(responseCode = "503", description = "RabbitMQ indisponible, statut inchangé")
+    @ApiResponse(responseCode = "503", description = "MS2 ou RabbitMQ indisponible, statut inchangé")
     @PatchMapping("/{id}/status")
     public ClaimResponseDTO updateStatus(
             @PathVariable Long id,
-            @RequestParam ClaimStatus status) {
-        return convertToDTO(claimService.updateStatus(id, status));
+            @RequestParam ClaimStatus status,
+            @RequestParam(required = false) BigDecimal approvedAmount,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
+        return convertToDTO(claimService.updateStatus(
+                id, status, approvedAmount, jwt.getClaimAsString("preferred_username")));
     }
 
     private ClaimResponseDTO convertToDTO(Claim claim) {
@@ -129,8 +137,14 @@ public class ClaimController {
         dto.setDescription(claim.getDescription());
         dto.setClaimedAmount(claim.getClaimedAmount());
         dto.setIncidentDate(claim.getIncidentDate());
+        dto.setIncidentCity(claim.getIncidentCity());
         dto.setSubmissionDate(claim.getSubmissionDate());
         dto.setStatus(claim.getStatus());
+        dto.setRiskScore(claim.getRiskScore());
+        dto.setRiskLevel(claim.getRiskLevel());
+        dto.setApprovedAmount(claim.getApprovedAmount());
+        dto.setDecidedBy(claim.getDecidedBy());
+        dto.setDecisionDate(claim.getDecisionDate());
         return dto;
     }
 }

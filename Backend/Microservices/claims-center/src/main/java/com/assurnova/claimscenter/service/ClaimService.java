@@ -11,16 +11,23 @@ import com.assurnova.claimscenter.exception.ServiceUnavailableException;
 import com.assurnova.claimscenter.repository.ClaimRepository;
 
 import feign.FeignException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class ClaimService {
+
+    private static final Logger log = LoggerFactory.getLogger(ClaimService.class);
 
     private final ClaimRepository claimRepository;
     private final ClaimEventPublisher claimEventPublisher;
@@ -47,15 +54,18 @@ public class ClaimService {
         claim.setDescription(request.getDescription().trim());
         claim.setClaimedAmount(request.getClaimedAmount());
         claim.setIncidentDate(request.getIncidentDate());
+        claim.setIncidentCity(request.getIncidentCity());
 
         claim.setClaimReference(
                 "CLM-" + UUID.randomUUID().toString()
                         .substring(0, 8).toUpperCase()
         );
-        claim.setSubmissionDate(LocalDateTime.now());
+        claim.setSubmissionDate(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
         claim.setStatus(ClaimStatus.SUBMITTED);
 
-        return claimRepository.save(claim);
+        Claim savedClaim = claimRepository.save(claim);
+        requestRiskAnalysis(savedClaim);
+        return savedClaim;
     }
 
     public List<Claim> getAllClaims() {
@@ -81,16 +91,33 @@ public class ClaimService {
         Claim claim = getClaimById(id);
         requireSubmitted(claim, "modifié");
 
-        // MS2 n'est rappelé que si la date change
-        if (!request.getIncidentDate().equals(claim.getIncidentDate())) {
+        boolean dateChanged = !request.getIncidentDate().equals(claim.getIncidentDate());
+        boolean amountChanged = request.getClaimedAmount().compareTo(claim.getClaimedAmount()) != 0;
+
+        if (dateChanged) {
+            if (request.getIncidentDate().isAfter(claim.getSubmissionDate().toLocalDate())) {
+                throw new IllegalArgumentException(
+                        "La date de l'incident ne peut pas suivre la date de déclaration.");
+            }
             checkCoverage(claim.getPolicyId(), request.getIncidentDate());
         }
 
         claim.setDescription(request.getDescription().trim());
         claim.setClaimedAmount(request.getClaimedAmount());
         claim.setIncidentDate(request.getIncidentDate());
+        claim.setIncidentCity(request.getIncidentCity());
 
-        return claimRepository.save(claim);
+        // Le score dépend de la date et du montant : il faut le recalculer
+        if (dateChanged || amountChanged) {
+            claim.setRiskScore(null);
+            claim.setRiskLevel(null);
+        }
+
+        Claim savedClaim = claimRepository.save(claim);
+        if (dateChanged || amountChanged) {
+            requestRiskAnalysis(savedClaim);
+        }
+        return savedClaim;
     }
 
     public void deleteClaim(Long id) {
@@ -102,9 +129,12 @@ public class ClaimService {
     /**
      * Transaction : si l'envoi de l'événement échoue (RabbitMQ arrêté), le changement
      * de statut est annulé. Un sinistre approuvé a donc toujours prévenu MS4.
+     *
+     * @param approvedAmount obligatoire pour APPROVED, absent sinon
+     * @param username       utilisateur lu dans le jeton Keycloak
      */
     @Transactional
-    public Claim updateStatus(Long id, ClaimStatus newStatus) {
+    public Claim updateStatus(Long id, ClaimStatus newStatus, BigDecimal approvedAmount, String username) {
 
         Claim claim = getClaimById(id);
 
@@ -113,14 +143,54 @@ public class ClaimService {
                     "Changement de statut interdit : " + claim.getStatus() + " vers " + newStatus + ".");
         }
 
-        claim.setStatus(newStatus);
-        Claim savedClaim = claimRepository.save(claim);
+        checkApprovedAmount(claim, newStatus, approvedAmount);
 
-        if (newStatus == ClaimStatus.APPROVED) {
-            claimEventPublisher.publishClaimApproved(savedClaim);
+        claim.setStatus(newStatus);
+
+        if (newStatus == ClaimStatus.APPROVED || newStatus == ClaimStatus.REJECTED) {
+            claim.setDecidedBy(username);
+            claim.setDecisionDate(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
         }
 
+        if (newStatus != ClaimStatus.APPROVED) {
+            return claimRepository.save(claim);
+        }
+
+        PolicyInfo policy = findPolicy(claim.getPolicyId());
+        claim.setApprovedAmount(approvedAmount);
+        Claim savedClaim = claimRepository.save(claim);
+        claimEventPublisher.publishClaimApproved(savedClaim, policy);
         return savedClaim;
+    }
+
+    private void checkApprovedAmount(Claim claim, ClaimStatus newStatus, BigDecimal approvedAmount) {
+
+        if (newStatus != ClaimStatus.APPROVED) {
+            if (approvedAmount != null) {
+                throw new IllegalArgumentException("Le montant approuvé n'est accepté que pour une approbation.");
+            }
+            return;
+        }
+
+        if (approvedAmount == null || approvedAmount.signum() <= 0) {
+            throw new IllegalArgumentException("Le montant approuvé est obligatoire et doit être supérieur à 0.");
+        }
+
+        if (approvedAmount.compareTo(claim.getClaimedAmount()) > 0) {
+            throw new IllegalArgumentException("Le montant approuvé ne peut pas dépasser le montant demandé.");
+        }
+    }
+
+    /**
+     * Le sinistre est déjà enregistré : une panne de RabbitMQ ne doit pas bloquer le client.
+     * Le gestionnaire peut alors lancer l'analyse à la main depuis la page Risques.
+     */
+    private void requestRiskAnalysis(Claim claim) {
+        try {
+            claimEventPublisher.publishClaimSubmitted(claim);
+        } catch (AmqpException ex) {
+            log.error("Analyse du risque non demandée pour le sinistre {}", claim.getId(), ex);
+        }
     }
 
     /** Dès que l'examen a commencé, le dossier ne change plus. */
@@ -134,15 +204,7 @@ public class ClaimService {
     /** Le contrat existe, appartient au client et correspond au type de sinistre. */
     private void checkPolicy(ClaimRequestDTO request) {
 
-        PolicyInfo policy;
-
-        try {
-            policy = policyClient.getPolicy(request.getPolicyId());
-        } catch (FeignException.NotFound ex) {
-            throw new IllegalArgumentException("Aucun contrat avec l'ID : " + request.getPolicyId());
-        } catch (FeignException ex) {
-            throw policyServiceUnavailable(ex);
-        }
+        PolicyInfo policy = findPolicy(request.getPolicyId());
 
         if (!request.getCustomerId().equals(policy.customerId())) {
             throw new IllegalArgumentException("Ce contrat n'appartient pas à ce client.");
@@ -151,6 +213,16 @@ public class ClaimService {
         if (!request.getClaimType().name().equals(policy.insuranceType())) {
             throw new IllegalArgumentException(
                     "Le type de sinistre ne correspond pas au contrat (" + policy.insuranceType() + ").");
+        }
+    }
+
+    private PolicyInfo findPolicy(Long policyId) {
+        try {
+            return policyClient.getPolicy(policyId);
+        } catch (FeignException.NotFound ex) {
+            throw new IllegalArgumentException("Aucun contrat avec l'ID : " + policyId);
+        } catch (FeignException ex) {
+            throw policyServiceUnavailable(ex);
         }
     }
 

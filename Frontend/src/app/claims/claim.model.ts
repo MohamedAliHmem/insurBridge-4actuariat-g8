@@ -1,3 +1,4 @@
+import { RiskLevel } from '../risks/risk.model';
 import { Step } from '../shared/steps.component';
 
 // Copie côté front des types Java de claims-center.
@@ -17,6 +18,13 @@ export interface Claim {
   incidentDate: string | null;
   submissionDate: string;
   status: ClaimStatus;
+  incidentCity: string | null;
+  /** Vide tant que MS5 n'a pas répondu. */
+  riskScore: number | null;
+  riskLevel: RiskLevel | null;
+  approvedAmount: number | null;
+  decidedBy: string | null;
+  decisionDate: string | null;
 }
 
 /** Ce que l'on envoie en POST (ClaimRequestDTO). */
@@ -27,6 +35,7 @@ export interface ClaimRequest {
   description: string;
   claimedAmount: number;
   incidentDate: string;
+  incidentCity: string | null;
 }
 
 export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
@@ -38,7 +47,7 @@ export const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
 
 /**
  * Ordre du dossier de conception : déclaré, en examen, puis décision.
- * MS3 accepte aujourd'hui n'importe quel changement : seul le front impose cet ordre.
+ * MS3 impose le même ordre et renvoie 409 pour tout autre changement.
  */
 export const CLAIM_TRANSITIONS: Record<ClaimStatus, { status: ClaimStatus; label: string }[]> = {
   SUBMITTED: [{ status: 'UNDER_REVIEW', label: "Commencer l'examen" }],
