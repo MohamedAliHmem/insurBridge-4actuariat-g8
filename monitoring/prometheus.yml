@@ -1,4 +1,4 @@
-# Prometheus vient lire les mesures de MS1 et MS3 toutes les 5 secondes
+# Prometheus vient lire les mesures de MS1, MS2, MS3 et MS4 toutes les 5 secondes
 global:
   scrape_interval: 5s
   scrape_timeout: 4s
@@ -17,3 +17,8 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["claims-center:8085"]
+
+  - job_name: payments-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["payments-service:8084"]
