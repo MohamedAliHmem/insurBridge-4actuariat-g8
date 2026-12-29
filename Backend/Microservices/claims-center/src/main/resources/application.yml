@@ -17,6 +17,15 @@ spring:
     hibernate:
       ddl-auto: update
 
+  # OpenFeign : on n'attend pas indéfiniment MS2 s'il est en panne
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 1000
+            read-timeout: 2000
+
 eureka:
   client:
     enabled: true
